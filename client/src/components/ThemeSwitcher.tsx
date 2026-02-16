@@ -31,10 +31,11 @@ const ThemeSwitcher = () => {
 		<button
 			onClick={toggleTheme}
 			style={{
-				padding: '8px 16px',
+				padding: '3px 8px',
 				cursor: 'pointer',
 				display: 'flex',
 				alignItems: 'center',
+				borderRadius: '3px',
 				gap: '8px',
 			}}
 			title={t('settings.toggleTheme')}

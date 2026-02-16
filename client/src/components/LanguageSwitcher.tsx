@@ -1,27 +1,32 @@
 import { useTranslation } from 'react-i18next';
 
+interface Language {
+	code: string;
+	name: string;
+	flag: string;
+}
+
+const languages: Language[] = [
+	{ code: 'cs', name: 'Čeština', flag: '🇨🇿' },
+	{ code: 'en', name: 'English', flag: '🇬🇧' },
+	{ code: 'de', name: 'Deutsch', flag: '🇩🇪' },
+];
+
 const LanguageSwitcher = () => {
 	const { i18n } = useTranslation();
 
-	const changeLanguage = (lng: string) => {
-		i18n.changeLanguage(lng);
+	const changeLanguage = (event: React.ChangeEvent<HTMLSelectElement>) => {
+		i18n.changeLanguage(event.target.value);
 	};
 
 	return (
-		<div style={{ display: 'flex', gap: '5px' }}>
-			<button 
-				onClick={() => changeLanguage('cs')}
-				disabled={i18n.language === 'cs'}
-			>
-				🇨🇿 Čeština
-			</button>
-			<button 
-				onClick={() => changeLanguage('en')}
-				disabled={i18n.language === 'en'}
-			>
-				🇬🇧 English
-			</button>
-		</div>
+		<select value={i18n.language} onChange={changeLanguage}>
+			{languages.map(lang => (
+				<option key={lang.code} value={lang.code}>
+					{lang.flag} {lang.name}
+				</option>
+			))}
+		</select>
 	);
 };
 

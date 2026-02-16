@@ -15,11 +15,7 @@ const RefreshIntervalSelector = ({ interval, onChange }: RefreshIntervalSelector
 			<label htmlFor="refresh-interval" style={{ marginRight: '8px' }}>
 				{t('settings.updateIntervalSeconds')}:
 			</label>
-			<select
-				id="refresh-interval"
-				value={interval}
-				onChange={(e) => onChange(Number(e.target.value))}
-			>
+			<select id="refresh-interval" value={interval} onChange={(e) => onChange(Number(e.target.value))}>
 				{Intervals.map(({ value, label }) => (
 					<option key={value} value={value}>
 						{label}

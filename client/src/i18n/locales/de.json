@@ -1,0 +1,46 @@
+{
+  "app": {
+    "error": "Fehler",
+    "errorConfig": "Konfigurationsfehler",
+    "loading": "Wird geladen...",
+    "loadingConfig": "Konfiguration wird geladen...",
+    "noData": "Keine Daten verfügbar",
+    "title": "PC-Monitor"
+  },
+  "config": {
+    "hostname": "Hostname",
+    "operationSystem": "Betriebssystem",
+    "timestamp": "Zeitstempel"
+  },
+  "data": {
+    "cpu": "CPU",
+    "disks": "Festplatte",
+    "gpus": "GPU",
+    "ram": "Arbeitsspeicher",
+    "network": "Netzwerk",
+    "noData": "Keine Daten verfügbar"
+  },
+  "settings": {
+    "updateIntervalSeconds": "Aktualisierungsintervall",
+    "toggleTheme": "Thema wechseln",
+    "lightMode": "Heller Modus",
+    "darkMode": "Dunkler Modus"
+  },
+  "units": {
+    "percent": "%",
+    "byte": "B",
+    "kilobyte": "KB",
+    "megabyte": "MB",
+    "gigabyte": "GB",
+    "terabyte": "TB",
+    "hertz": "Hz",
+    "celsius": "°C",
+    "second": "Sekunden",
+    "minute": "Minuten",
+    "hour": "Stunden",
+    "day": "Tage",
+    "week": "Wochen",
+    "month": "Monate",
+    "year": "Jahre"
+  }
+}

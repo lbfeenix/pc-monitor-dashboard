@@ -2,7 +2,6 @@
 
 ## 🚀 High Priority
 
-- [ ] Implement multi-PC monitoring view (tabs, collapsible, some visual blocks)
 - [ ] Add network statistics to hardware monitoring
 - [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [ ] Possibility run server on Linux PC
@@ -34,13 +33,14 @@
 
 ## 💡 Ideas
 
-- [ ] Mobile-responsive design
 - [ ] Docker container for easier deployment
 - [ ] REST API rate limiting implementation
 - [ ] Add system alerts/thresholds
 
 ## ✅ Completed
 
+- [x] Implement multi-PC monitoring view (tabs, collapsible, some visual blocks)
+- [x] New mobile-responsive design
 - [x] Translate all comments and documentation to English
 - [x] Implement i18n with Czech and English support
 - [x] Add dark/light theme switching

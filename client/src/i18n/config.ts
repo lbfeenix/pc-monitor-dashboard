@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 
 import en from './locales/en.json';
 import cs from './locales/cs.json';
+import de from './locales/de.json';
 
 i18n
   // Detekce jazyka z browseru
@@ -18,6 +19,9 @@ i18n
       },
       cs: {
         translation: cs,
+      },
+      de: {
+        translation: de,
       },
     },
     fallbackLng: 'en', // Výchozí jazyk, pokud není detekován

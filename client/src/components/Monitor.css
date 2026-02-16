@@ -1,0 +1,72 @@
+/* Monitor Component Styles */
+
+/* Main Container */
+.monitor {
+  width: calc(100% - 40px);
+  max-width: calc(1200px - 40px);
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* Status Messages */
+.status-message {
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1rem;
+}
+
+.status-message.loading {
+  background-color: rgba(33, 150, 243, 0.1);
+  border: 1px solid rgba(33, 150, 243, 0.3);
+  color: var(--text-color);
+}
+
+.status-message.error {
+  background-color: rgba(244, 67, 54, 0.1);
+  border: 1px solid rgba(244, 67, 54, 0.3);
+  color: var(--error-color);
+}
+
+.status-message.info {
+  background-color: rgba(158, 158, 158, 0.1);
+  border: 1px solid rgba(158, 158, 158, 0.3);
+  color: var(--text-secondary);
+}
+
+/* Loading Spinner */
+.loading-spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(33, 150, 243, 0.3);
+  border-top-color: #2196F3;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Systems Container */
+.systems-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .monitor {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .monitor {
+    padding: 12px 8px;
+  }
+}

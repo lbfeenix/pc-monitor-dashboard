@@ -55,16 +55,16 @@ a:hover {
 }
 
 body {
-  margin: auto;
-  display: flex;
-  place-items: center;
+  margin: 0;
   min-width: 320px;
   min-height: 100vh;
 }
 
 #root {
-  margin: auto;
-  min-width: 50%;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 h1 {

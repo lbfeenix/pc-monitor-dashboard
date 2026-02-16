@@ -1,65 +1,30 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
-import { RefreshIntervalSelector } from './RefreshIntervalSelector';
+import { useConfig } from '../context/useConfig';
+import { SystemCard } from './SystemCard';
+import type { ConfigDataClient, MonitorData } from '../types.ts';
+import './Monitor.css';
 
-type MonitorProps = {};
-
-type MonitorRequest = {
-	host: string;
-	port: number;
-	password: string;
-};
-
-type MonitorDataData = Record<string, string | number | boolean | Record<string, string | number | boolean>[]>;
-
-type MonitorData = {
-	data: MonitorDataData;
-	osCaption: string;
-	hostname: string;
-	timestamp: string;
-};
-
-const Monitor = ({}: MonitorProps) => {
+/**
+ * Monitor component - main orchestrator for PC monitoring dashboard
+ * Manages data fetching and displays system cards
+ */
+const Monitor = () => {
 	const { t } = useTranslation();
-	const [config, setConfig] = useState<MonitorRequest[]>();
-	const [loadingConfig, setLoadingConfig] = useState<boolean>();
-	const [errorConfig, setErrorConfig] = useState<(string | boolean)>();
+	const { data: config, error: errorConfig, loading: loadingConfig, updateIntervalSeconds } = useConfig();
+	const [clients, setClients] = useState<ConfigDataClient[]>();
 	const [data, setData] = useState<MonitorData[]>();
 	const [loadings, setLoadings] = useState<boolean[]>();
 	const [errors, setErrors] = useState<(string | boolean)[]>();
-	const [updateIntervalSeconds, setUpdateIntervalSeconds] = useState<number>(2);
 
+	// Extract clients from config when it loads
 	useEffect(() => {
-		const loadConfig = async () => {
-			setLoadingConfig(true);
-			setErrorConfig(false);
+		if (config) {
+			setClients((config as any).clients || []);
+		}
+	}, [config]);
 
-			try {
-				const response = await fetch('/config.json');
-				if (!response.ok) {
-					throw new Error('Failed to load config');
-				}
-				const configData = await response.json();
-				setConfig(configData.clients || []);
-				
-				// Load interval - localStorage takes precedence over config.json
-				const savedInterval = localStorage.getItem('updateIntervalSeconds');
-				if (savedInterval) {
-					setUpdateIntervalSeconds(Number(savedInterval));
-				} else {
-					setUpdateIntervalSeconds(configData.updateIntervalSeconds || 2);
-				}
-			} catch (err) {
-				setErrorConfig('Failed to load configuration: ' + (err instanceof Error ? err.message : 'Unknown error'));
-			} finally {
-				setLoadingConfig(false);
-			}
-		};
-
-		loadConfig();
-	}, []);
-
-	const fetchNewData = async ({ host, port, password, index }: MonitorRequest & { index: number }) => {
+	const fetchNewData = async ({ host, port, password, index }: ConfigDataClient & { index: number }) => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -107,22 +72,22 @@ const Monitor = ({}: MonitorProps) => {
   	};
 
 	useEffect(() => {
-		if (!config) return;
+		if (!clients) return;
 
-		config.forEach((client, index) => {
+		clients.forEach((client, index) => {
 			fetchNewData({ ...client, index });
 		});
 
 		const interval = setInterval(() => {
-			config.forEach((client, index) => {
+			clients.forEach((client, index) => {
 				fetchNewData({ ...client, index });
 			});
 		}, updateIntervalSeconds * 1000);
 
 		return () => clearInterval(interval);
-	}, [config, updateIntervalSeconds]);
+	}, [clients, updateIntervalSeconds]);
 
-	const postRefreshInterval = async ({ host, port, password, index, interval }: MonitorRequest & { index: number, interval: number }) => {
+	const postRefreshInterval = async ({ host, port, password, index, interval }: ConfigDataClient & { index: number, interval: number }) => {
 		setErrors(prev => {
 			const newError = [...(prev || [])];
 			newError[index] = false;
@@ -147,53 +112,49 @@ const Monitor = ({}: MonitorProps) => {
 		}
 	};
 
-	const handleRefreshIntervalChange = (interval: number) => {
-		setUpdateIntervalSeconds(interval);
-		localStorage.setItem('updateIntervalSeconds', interval.toString());
+	// Send interval to servers when it changes
+	useEffect(() => {
+		if (!clients) return;
 
-		if (!config) return;
-
-		config.forEach((client, index) => {
-			postRefreshInterval({ ...client, index, interval });
+		clients.forEach((client, index) => {
+			postRefreshInterval({ ...client, index, interval: updateIntervalSeconds });
 		});
-	};
+	}, [updateIntervalSeconds, clients]);
 
 	return (
 		<div className="monitor">
-			<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-				<h2 style={{ margin: 0 }}>{t('app.title')}</h2>
-				<RefreshIntervalSelector 
-					interval={updateIntervalSeconds} 
-					onChange={handleRefreshIntervalChange}
-				/>
-			</div>
-			{loadingConfig && <p>{t('app.loadingConfig')}</p>}
-			{errorConfig && <p style={{ color: 'red' }}>{t('app.errorConfig')}: {errorConfig}</p>}
-			{!data && !loadingConfig && !errorConfig && <p>{t('app.noData')}</p>}
-			{data && data?.map((entry, index) => (
-				<div key={index}>
-					<p>
-						{t('config.hostname')}: <b>{entry.hostname}</b>,&nbsp;
-						{t('config.operationSystem')}: {entry.osCaption},&nbsp;
-						{t('config.timestamp')}: {loadings && loadings[index] ? t('app.loading') : new Date(entry.timestamp).toLocaleString()}
-						{errors && errors[index] && <span style={{ color: 'red', paddingLeft: '10px' }}>{t('app.error')}: {errors[index]}</span>}
-					</p>
-					<div>
-						{Object.entries(entry.data).map(([key, value]) => !Array.isArray(value) ? (
-							<div key={key}>
-								<b>{t(`data.${key}`)}</b>: {Object.entries(value).map(([subKey, subValue]) => (<span key={subKey}>{subKey}: <b>{subValue.toString()}</b>, </span>))}
-							</div>
-						) : (
-							value.map((item, i) => (
-								<div key={key+i}>
-									<b>{t(`data.${key}`)} {i}</b>: {Object.entries(item).map(([subKey, subValue]) => (<span key={subKey}>{subKey}: <b>{subValue.toString()}</b>, </span>))}
-								</div>
-							))
-						))}
-					</div>
-					<br />
+			{/* Loading / Error States */}
+			{loadingConfig && (
+				<div className="status-message loading">
+					<div className="loading-spinner"></div>
+					<p>{t('app.loadingConfig')}</p>
 				</div>
-			))}
+			)}
+			{errorConfig && (
+				<div className="status-message error">
+					<p>{t('app.errorConfig')}: {errorConfig}</p>
+				</div>
+			)}
+			{!data && !loadingConfig && !errorConfig && (
+				<div className="status-message info">
+					<p>{t('app.noData')}</p>
+				</div>
+			)}
+			{/* System Cards */}
+			<div className="systems-container">
+				{data && data?.map((entry, index) => (
+					<SystemCard
+						key={index}
+						hostname={entry.hostname}
+						osCaption={entry.osCaption}
+						timestamp={entry.timestamp}
+						data={entry.data}
+						isLoading={loadings ? loadings[index] : false}
+						error={errors ? errors[index] : undefined}
+						updateIntervalSeconds={updateIntervalSeconds}
+					/>
+				))}
+			</div>
 		</div>
 	);
 };
