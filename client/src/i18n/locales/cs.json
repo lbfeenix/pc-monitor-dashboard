@@ -1,0 +1,46 @@
+{
+  "app": {
+    "error": "Chyba",
+    "errorConfig": "Chyba konfigurace",
+    "loading": "Načítání...",
+    "loadingConfig": "Načítání konfigurace...",
+    "noData": "Žádná data k dispozici",
+    "title": "PC Monitor"
+  },
+  "config": {
+    "hostname": "Název počítače",
+    "operationSystem": "Operační systém",
+    "timestamp": "Čas"
+  },
+  "data": {
+    "cpu": "CPU",
+    "disks": "Disk",
+    "gpus": "GPU",
+    "ram": "Paměť",
+    "network": "Síť",
+    "noData": "Žádná data k dispozici"
+  },
+  "settings": {
+    "updateIntervalSeconds": "Interval aktualizace",
+    "toggleTheme": "Přepnout téma",
+    "lightMode": "Světlý režim",
+    "darkMode": "Tmavý režim"
+  },
+  "units": {
+    "percent": "%",
+    "byte": "B",
+    "kilobyte": "KB",
+    "megabyte": "MB",
+    "gigabyte": "GB",
+    "terabyte": "TB",
+    "hertz": "Hz",
+    "celsius": "°C",
+    "second": "sekund",
+    "minute": "minut",
+    "hour": "hodin",
+    "day": "dní",
+    "week": "týdnů",
+    "month": "měsíců",
+    "year": "let"
+  }
+}

@@ -1,0 +1,59 @@
+# TODO List
+
+## 🚀 High Priority
+
+- [ ] Implement multi-PC monitoring view (tabs, collapsible, some visual blocks)
+- [ ] Add network statistics to hardware monitoring
+- [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
+- [ ] Possibility run server on Linux PC
+
+## 📊 Features
+
+- [ ] Google Calendar integration
+- [ ] Weather integration (Open-Meteo API)
+- [ ] Email/notification alerts
+- [ ] Export data to CSV/JSON
+- [ ] Add more languages (German, Spanish)
+
+## 🐛 Bugs
+
+- [ ] None currently
+
+## 🔧 Improvements
+
+- [ ] Optimize data update performance
+- [ ] Add unit tests for hardware.ps1 functions
+- [ ] Improve error handling in Monitor.tsx
+- [ ] Add retry logic with exponential backoff when error occured
+
+## 📝 Documentation
+
+- [ ] Add video tutorial
+- [ ] Create troubleshooting FAQ
+- [ ] Document GPU monitoring setup for AMD cards
+
+## 💡 Ideas
+
+- [ ] Mobile-responsive design
+- [ ] Docker container for easier deployment
+- [ ] REST API rate limiting implementation
+- [ ] Add system alerts/thresholds
+
+## ✅ Completed
+
+- [x] Translate all comments and documentation to English
+- [x] Implement i18n with Czech and English support
+- [x] Add dark/light theme switching
+- [x] Create configurable refresh intervals
+- [x] Restructure to monorepo format
+- [x] Integrate PowerShell monitoring scripts
+
+---
+
+## Notes
+
+- Keep tasks specific and actionable
+- Move completed items to the bottom ✅ section
+- Add dates for time-sensitive tasks
+- Use labels: 🚀 urgent, 🐛 bug, 💡 idea, 📝 docs
+

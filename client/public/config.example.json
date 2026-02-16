@@ -1,0 +1,10 @@
+{
+  "updateIntervalSeconds": 2,
+  "clients": [
+	{
+		"host": "localhost",
+		"password": "your-password-here",
+		"port": 8787
+	}
+  ]
+}

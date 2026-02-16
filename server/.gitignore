@@ -1,0 +1,20 @@
+# Logs
+*.log
+agent.log
+
+# Configuration with sensitive data
+config.json
+
+# Temporary files
+*.tmp
+*.temp
+
+# PowerShell history
+ConsoleHost_history.txt
+
+# Test files
+test-*.ps1
+
+# Backup files
+*.bak
+*.backup
