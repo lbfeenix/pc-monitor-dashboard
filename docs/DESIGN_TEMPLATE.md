@@ -139,7 +139,7 @@ interface SystemCardProps {
   osCaption: string;
   status: 'online' | 'offline' | 'warning';
   timestamp: string;
-  data: MonitorData;
+  data: TMonitorData;
 }
 ```
 

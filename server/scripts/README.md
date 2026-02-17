@@ -119,8 +119,8 @@ Returns cached system data.
   "data": {
     "cpu": { /* CPU metrics */ },
     "ram": { /* RAM metrics */ },
-    "gpus": [ /* GPU metrics */ ],
-    "disks": [ /* Disk metrics */ ],
+    "gpu": [ /* GPU metrics */ ],
+    "disk": [ /* Disk metrics */ ],
     "network": { /* Network metrics */ }
   },
   "timestamp": "2026-02-16T12:34:56Z"

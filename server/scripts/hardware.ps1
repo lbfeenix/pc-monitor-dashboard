@@ -7,7 +7,8 @@ function Update-StaticInfo {
         $processor = Get-CimInstance Win32_Processor | Select-Object -First 1
         $cpu = @{
             name = $processor.Name
-            coresAndThreads = "$($processor.NumberOfCores)C/$($processor.NumberOfLogicalProcessors)T"
+            numberOfCores = $processor.NumberOfCores
+            numberOfLogicalProcessors = $processor.NumberOfLogicalProcessors
             maxClockSpeed = $processor.MaxClockSpeed
         }
 
@@ -52,17 +53,18 @@ function Update-HardwareData {
         
         $cpu = @{
             name = $Global:StaticInfo.cpu.name
-            coresAndThreads = $Global:StaticInfo.cpu.coresAndThreads
-            maxClockSpeed = $Global:StaticInfo.cpu.maxClockSpeed
-            currentClockSpeed = $cpuFreq
+            numberOfCores = $Global:StaticInfo.cpu.numberOfCores
+            numberOfLogicalProcessors = $Global:StaticInfo.cpu.numberOfLogicalProcessors
+            clockSpeedMax = $Global:StaticInfo.cpu.maxClockSpeed * 1e6 # Convert MHz to Hz
+            clockSpeedCurrent = $cpuFreq * 1e6 # Convert MHz to Hz
             usedPercent = $cpuLoad
         }
 
         $os = Get-CimInstance Win32_OperatingSystem
         $ram = @{
-            total = [math]::Round($Global:StaticInfo.ram.total / 1MB, 2)
-            used = [math]::Round(($Global:StaticInfo.ram.total - $os.FreePhysicalMemory) / 1MB, 2)
-            free = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+            total = $Global:StaticInfo.ram.total * 1KB # Convert from KB to Bytes
+            used = ($Global:StaticInfo.ram.total - $os.FreePhysicalMemory) * 1KB # Convert from KB to Bytes
+            free = $os.FreePhysicalMemory * 1KB # Convert from KB to Bytes
             usedPercent = [math]::Round((($Global:StaticInfo.ram.total - $os.FreePhysicalMemory) / $Global:StaticInfo.ram.total) * 100, 2)
         }
 
@@ -84,18 +86,18 @@ function Update-HardwareData {
                 
                 if ($letter -and -not $diskIO.ContainsKey($letter)) {
                     $diskIO[$letter] = @{
-                        readMBps = 0
-                        writeMBps = 0
+                        readBps = 0
+                        writeBps = 0
                         busyPercent = 0
                     }
                 }
                 
                 if ($letter) {
                     if ($sample.Path -like "*Read Bytes*") {
-                        $diskIO[$letter].readMBps = [math]::Round($sample.CookedValue / 1MB, 2)
+                        $diskIO[$letter].readBps = $sample.CookedValue
                     }
                     elseif ($sample.Path -like "*Write Bytes*") {
-                        $diskIO[$letter].writeMBps = [math]::Round($sample.CookedValue / 1MB, 2)
+                        $diskIO[$letter].writeBps = $sample.CookedValue
                     }
                     elseif ($sample.Path -like "*% Disk Time*") {
                         $diskIO[$letter].busyPercent = [math]::Round($sample.CookedValue, 1)
@@ -115,7 +117,7 @@ function Update-HardwareData {
                     model = $_.Model
                     mediaType = $_.MediaType
                     interfaceType = $_.InterfaceType
-                    sizeGB = [math]::Round($_.Size / 1GB, 2)
+                    size = $_.Size
                 }
             }
         }
@@ -153,20 +155,20 @@ function Update-HardwareData {
             $disk = @{
                 name = $_.Name
                 description = $_.Description
-                total = [math]::Round(($_.Used + $_.Free) / 1GB, 2)
-                used = [math]::Round($_.Used / 1GB, 2)
-                free = [math]::Round($_.Free / 1GB, 2)
+                total = ($_.Used + $_.Free)
+                used = $_.Used
+                free = $_.Free
                 usedPercent = [math]::Round(($_.Used / ($_.Used + $_.Free)) * 100, 2)
             }
             
             # Add I/O data if exists
             if ($diskIO.ContainsKey($_.Name)) {
-                $disk.readMBps = $diskIO[$_.Name].readMBps
-                $disk.writeMBps = $diskIO[$_.Name].writeMBps
+                $disk.readBps = $diskIO[$_.Name].readBps
+                $disk.writeBps = $diskIO[$_.Name].writeBps
                 $disk.busyPercent = $diskIO[$_.Name].busyPercent
             } else {
-                $disk.readMBps = 0
-                $disk.writeMBps = 0
+                $disk.readBps = 0
+                $disk.writeBps = 0
                 $disk.busyPercent = 0
             }
             
@@ -176,12 +178,12 @@ function Update-HardwareData {
                 $disk.model = $physInfo.model
                 $disk.mediaType = $physInfo.mediaType
                 $disk.interfaceType = $physInfo.interfaceType
-                $disk.physicalSizeGB = $physInfo.sizeGB
+                $disk.physicalSize = $physInfo.size
             } else {
                 $disk.model = "Unknown"
                 $disk.mediaType = "Unknown"
                 $disk.interfaceType = "Unknown"
-                $disk.physicalSizeGB = 0
+                $disk.physicalSize = 0
             }
             
             $disks += $disk
@@ -200,10 +202,10 @@ function Update-HardwareData {
                     $index = [int]$parts[0].Trim()
                     $nvidiaData[$index] = @{
                         name = $parts[1].Trim()
-                        memoryTotalMB = [int]$parts[2].Trim()
-                        memoryUsedMB = [int]$parts[3].Trim()
+                        memoryTotal = [int]$parts[2].Trim() * 1MB # Convert from MB to Bytes
+                        memoryUsed = [int]$parts[3].Trim() * 1MB # Convert from MB to Bytes
                         usedPercent = [int]$parts[4].Trim()
-                        temp = [int]$parts[5].Trim()
+                        temperature = [int]$parts[5].Trim()
                     }
                 }
             }
@@ -215,25 +217,27 @@ function Update-HardwareData {
         Get-CimInstance Win32_VideoController | ForEach-Object {
             $gpu = @{
                 name = $_.Name
-                vramMB = [math]::Round($_.AdapterRAM / 1MB, 0)
-                driver = $_.DriverVersion
+                driverVersion = $_.DriverVersion
                 status = $_.Status
             }
             
-            # If it's NVIDIA card, add live data
+            # If it's NVIDIA card, add live data from nvidia-smi (more accurate than WMI)
             if ($_.Name -match "NVIDIA" -and $nvidiaData.ContainsKey($nvidiaIndex)) {
-                $nvidia = $nvidiaData[$nvidiaIndex]
-                $gpu.memoryUsedMB = $nvidia.memoryUsedMB
-                $gpu.memoryUsedPercent = [math]::Round(($nvidia.memoryUsedMB / $nvidia.memoryTotalMB) * 100, 1)
+                $nvidia = $nvidiaData[$nvidiaIndex] # Use accurate nvidia-smi data
+                $gpu.memoryTotal = $nvidia.memoryTotal
+                $gpu.memoryUsed = $nvidia.memoryUsed
+                $gpu.memoryUsedPercent = [math]::Round(($nvidia.memoryUsed / $nvidia.memoryTotal) * 100, 1)
                 $gpu.usedPercent = $nvidia.usedPercent
-                $gpu.temp = $nvidia.temp
+                $gpu.temperature = $nvidia.temperature
                 $gpu.isNvidia = $true
                 $nvidiaIndex++
             } else {
-                $gpu.memoryUsedMB = 0
+                # For non-NVIDIA cards, use AdapterRAM if available (may be inaccurate for >4GB cards)
+                $gpu.memoryTotal = if ($_.AdapterRAM) { $_.AdapterRAM } else { 0 }
+                $gpu.memoryUsed = 0
                 $gpu.memoryUsedPercent = 0
                 $gpu.usedPercent = 0
-                $gpu.temp = 0
+                $gpu.temperature = 0
                 $gpu.isNvidia = $false
             }
             
@@ -244,8 +248,8 @@ function Update-HardwareData {
             data = @{
                 cpu = $cpu
                 ram = $ram
-                disks = $disks
-                gpus = $gpus
+                disk = $disks
+                gpu = $gpus
                 network = @() # TODO: add network data
             }
             osCaption = $Global:StaticInfo.osCaption

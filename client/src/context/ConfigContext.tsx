@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ConfigContext } from './ConfigContext';
-import { ConfigContextValue, ConfigData } from '../types';
+import { TConfigContextValue, TConfigData } from '../types';
 
 /**
  * ConfigProvider - Manages application configuration and update interval
@@ -8,7 +8,7 @@ import { ConfigContextValue, ConfigData } from '../types';
  */
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 	const [updateIntervalSeconds, setUpdateIntervalSeconds] = useState<number>(2);
-	const [data, setData] = useState<ConfigData | null>(null);
+	const [data, setData] = useState<TConfigData | null>(null);
 	const [loading, setLoading] = useState<boolean>(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +58,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 		localStorage.setItem('updateIntervalSeconds', interval.toString());
 	};
 
-	const value: ConfigContextValue = {
+	const value: TConfigContextValue = {
 		updateIntervalSeconds,
 		setUpdateIntervalSeconds: handleIntervalChange,
 		data,

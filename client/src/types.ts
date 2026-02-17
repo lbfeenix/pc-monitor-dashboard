@@ -2,11 +2,13 @@
  * Shared TypeScript types for the monitoring application
  */
 
+import { TFunction } from "i18next";
+
 /**
  * Data structure for monitoring metrics
  * Can contain flat values or nested objects/arrays
  */
-export type MonitorDataData = Record<
+export type TMonitorDataData = Record<
 	string,
 	string | number | boolean | Record<string, string | number | boolean>[]
 >;
@@ -14,8 +16,8 @@ export type MonitorDataData = Record<
 /**
  * Complete monitoring data for a single system
  */
-export type MonitorData = {
-	data: MonitorDataData;
+export type TMonitorData = {
+	data: TMonitorDataData;
 	osCaption: string;
 	hostname: string;
 	timestamp: string;
@@ -24,7 +26,7 @@ export type MonitorData = {
 /**
  * Configuration for a single monitored client/server
  */
-export type ConfigDataClient = {
+export type TConfigDataClient = {
 	host: string;
 	port: number;
 	password: string;
@@ -33,18 +35,38 @@ export type ConfigDataClient = {
 /**
  * Application configuration structure
  */
-export type ConfigData = {
-	clients: ConfigDataClient[];
+export type TConfigData = {
+	clients: TConfigDataClient[];
 	updateIntervalSeconds?: number;
 };
 
 /**
  * Context value for ConfigContext
  */
-export type ConfigContextValue = {
+export type TConfigContextValue = {
 	updateIntervalSeconds: number;
 	setUpdateIntervalSeconds: (interval: number) => void;
-	data: ConfigData | null;
+	data: TConfigData | null;
 	loading: boolean;
 	error: string | null;
 };
+
+/**
+ * Transform function types for different value types
+ */
+export type TTransformFunction = (value: string | number | boolean, t: TFunction) => string;
+
+/**
+ * Configuration for metric card property transformation
+ */
+export type TMetricCardConfig = Record<
+	string,
+	Record<string, 
+		{
+			transform?: TTransformFunction;
+			extended?: boolean;
+			position?: number;
+			hidden?: boolean;
+		}
+	>
+>;

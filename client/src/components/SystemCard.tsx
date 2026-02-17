@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { MetricCard, type MetricDetail } from './MetricCard';
 import { StatusBadge, type StatusType } from './StatusBadge';
-import type { MonitorDataData } from '../types.ts';
+import type { TMonitorDataData } from '../types.ts';
 import './SystemCard.css';
 
 interface SystemCardProps {
 	hostname: string;
 	osCaption: string;
 	timestamp: string;
-	data: MonitorDataData;
+	data: TMonitorDataData;
 	isLoading: boolean;
 	error?: string | boolean;
 	updateIntervalSeconds: number;
@@ -37,6 +37,9 @@ const valueToString = (value: unknown): string => {
 	return String(value);
 };
 
+const metricCardSortArr = ['cpu', 'ram', 'gpu', 'disk', 'network'];
+const metricCardSort = (a: unknown[], b: unknown[]) => metricCardSortArr.indexOf(a[0] as string) - metricCardSortArr.indexOf(b[0] as string);
+
 /**
  * SystemCard component displays monitoring data for a single PC system
  * including status, metrics, and detailed information
@@ -63,7 +66,7 @@ const SystemCard = ({
 	} else if (!isOnline) {
 		status = 'offline';
 	} else if (isStale) {
-		status = 'warning';
+		status = 'stale';
 	}
 
 	return (
@@ -71,14 +74,11 @@ const SystemCard = ({
 			{/* System Card Header */}
 			<div className="system-card-header">
 				<div className="system-info">
-					<h2 className="system-hostname">💻 {hostname}</h2>
+					<h2 className="system-hostname"><i className="fas fa-computer"></i> {hostname}</h2>
 					<p className="system-os">{osCaption}</p>
 				</div>
 				<div className="system-status-container">
-					<StatusBadge 
-						status={status}
-						label={status === 'warning' ? 'Stale' : undefined}
-					/>
+					<StatusBadge status={status} />
 					<p className="system-timestamp">
 						{t('config.timestamp')}: {new Date(timestamp).toLocaleString()}
 					</p>
@@ -88,13 +88,13 @@ const SystemCard = ({
 			{/* Error Display */}
 			{error && (
 				<div className="system-error">
-					❌ {t('app.error')}: {error}
+					<i className="fa-solid fa-triangle-exclamation"></i> {t('app.error')}: {error}
 				</div>
 			)}
 
 			{/* Metrics Grid */}
 			<div className="metrics-grid">
-				{Object.entries(data).map(([key, value]) => {
+				{Object.entries(data).sort(metricCardSort).map(([key, value]) => {
 					// Handle object values (like CPU, RAM, etc.)
 					if (!Array.isArray(value) && typeof value === 'object') {
 						const entries = Object.entries(value);
@@ -111,6 +111,7 @@ const SystemCard = ({
 						return (
 							<MetricCard
 								key={key}
+								type={key}
 								title={t(`data.${key}`)}
 								details={details}
 								percentage={percentage}
@@ -118,7 +119,7 @@ const SystemCard = ({
 						);
 					}
 					
-					// Handle array values (like disks, network adapters)
+					// Handle array values (like GPUs, disks, network adapters)
 					if (Array.isArray(value)) {
 						return value.map((item, i) => {
 							const entries = Object.entries(item);
@@ -135,6 +136,7 @@ const SystemCard = ({
 							return (
 								<MetricCard
 									key={`${key}-${i}`}
+									type={key}
 									title={`${t(`data.${key}`)}${value.length > 1 ? ` ${i + 1}` : ''}`}
 									details={details}
 									percentage={percentage}

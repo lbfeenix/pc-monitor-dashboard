@@ -2,6 +2,9 @@
 
 ## 🚀 High Priority
 
+- [ ] Transform temperature to Farenheit too like C/F
+- [ ] Define and tooltip percentual values in metric header
+- [ ] Add copyright into footer or header
 - [ ] Add network statistics to hardware monitoring
 - [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [ ] Possibility run server on Linux PC
@@ -12,7 +15,6 @@
 - [ ] Weather integration (Open-Meteo API)
 - [ ] Email/notification alerts
 - [ ] Export data to CSV/JSON
-- [ ] Add more languages (German, Spanish)
 
 ## 🐛 Bugs
 
@@ -39,6 +41,8 @@
 
 ## ✅ Completed
 
+- [x] Manual configuration and transformation functions for all type of fields
+- [x] Add more languages (English, Czech, German)
 - [x] Implement multi-PC monitoring view (tabs, collapsible, some visual blocks)
 - [x] New mobile-responsive design
 - [x] Translate all comments and documentation to English

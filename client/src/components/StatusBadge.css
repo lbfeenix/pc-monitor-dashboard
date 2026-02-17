@@ -16,22 +16,38 @@
   background-color: rgba(76, 175, 80, 0.15);
   color: #4caf50;
   border: 1px solid rgba(76, 175, 80, 0.3);
+
+  .fa-solid.fa-circle {
+    color: #4caf50;
+  }
 }
 
 .status-badge.offline {
   background-color: rgba(244, 67, 54, 0.15);
   color: #f44336;
   border: 1px solid rgba(244, 67, 54, 0.3);
+
+  .fa-solid.fa-circle {
+    color: #f44336;
+  }
 }
 
-.status-badge.warning {
+.status-badge.stale {
   background-color: rgba(255, 152, 0, 0.15);
   color: #ff9800;
   border: 1px solid rgba(255, 152, 0, 0.3);
+
+  .fa-solid.fa-circle {
+    color: #ff9800;
+  }
 }
 
 .status-badge.loading {
   background-color: rgba(158, 158, 158, 0.15);
   color: var(--text-secondary);
   border: 1px solid rgba(158, 158, 158, 0.3);
+
+  .fa-solid.fa-circle {
+    color: var(--text-secondary);
+  }
 }

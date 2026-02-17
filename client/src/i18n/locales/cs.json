@@ -7,6 +7,10 @@
     "noData": "Žádná data k dispozici",
     "title": "PC Monitor"
   },
+  "boolean": {
+    "true": "Ano",
+    "false": "Ne"
+  },
   "config": {
     "hostname": "Název počítače",
     "operationSystem": "Operační systém",
@@ -14,11 +18,53 @@
   },
   "data": {
     "cpu": "CPU",
-    "disks": "Disk",
-    "gpus": "GPU",
+    "disk": "Disk",
+    "gpu": "GPU",
     "ram": "Paměť",
     "network": "Síť",
     "noData": "Žádná data k dispozici"
+  },
+  "metric": {
+    "cpu": {
+      "name": "Název",
+      "clockSpeedMax": "Maximální frekvence",
+      "clockSpeedCurrent": "Aktuální frekvence",
+      "numberOfCores": "Jader",
+      "numberOfLogicalProcessors": "Logických procesorů",
+      "usedPercent": "Využití"
+    },
+    "ram": {
+      "total": "Celkem",
+      "used": "Použito",
+      "free": "Volno",
+      "usedPercent": "Využití"
+    },
+    "gpu": {
+      "name": "Název",
+      "driverVersion": "Verze ovladače",
+      "isNvidia": "Je NVIDIA",
+      "usedPercent": "Využití GPU",
+      "memoryUsedPercent": "Využití paměti",
+      "temperature": "Teplota",
+      "status": "Stav",
+      "memoryTotal": "Celková paměť",
+      "memoryUsed": "Použitá paměť"
+    },
+    "disk": {
+      "name": "Název",
+      "description": "Popis",
+      "mediaType": "Typ média",
+      "model": "Model",
+      "interfaceType": "Typ rozhraní",
+      "physicalSize": "Fyzická velikost",
+      "usedPercent": "Využití",
+      "busyPercent": "Zaneprázdněn",
+      "readBps": "Rychlost čtení",
+      "writeBps": "Rychlost zápisu",
+      "total": "Celkem",
+      "used": "Použito",
+      "free": "Volno"
+    }
   },
   "settings": {
     "updateIntervalSeconds": "Interval aktualizace",
@@ -26,6 +72,12 @@
     "lightMode": "Světlý režim",
     "darkMode": "Tmavý režim"
   },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "stale": "Zastaralé",
+    "loading": "Načítání"
+   },
   "units": {
     "percent": "%",
     "byte": "B",
@@ -34,6 +86,9 @@
     "gigabyte": "GB",
     "terabyte": "TB",
     "hertz": "Hz",
+    "kilohertz": "kHz",
+    "megahertz": "MHz",
+    "gigahertz": "GHz",
     "celsius": "°C",
     "second": "sekund",
     "minute": "minut",

@@ -40,7 +40,7 @@ const ThemeSwitcher = () => {
 			}}
 			title={t('settings.toggleTheme')}
 		>
-			{theme === 'light' ? '🌙' : '☀️'}
+			{theme === 'light' ? <i className="fa-solid fa-moon"></i> : <i className="fa-solid fa-sun"></i>}
 			<span>{theme === 'light' ? t('settings.darkMode') : t('settings.lightMode')}</span>
 		</button>
 	);

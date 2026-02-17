@@ -7,6 +7,10 @@
     "noData": "No data available",
     "title": "PC Monitor"
   },
+  "boolean": {
+    "true": "Yes",
+    "false": "No"
+  },
   "config": {
     "hostname": "Hostname",
     "operationSystem": "Operating System",
@@ -14,17 +18,65 @@
   },
   "data": {
     "cpu": "CPU",
-    "disks": "Disk",
-    "gpus": "GPU",
+    "disk": "Disk",
+    "gpu": "GPU",
     "ram": "Memory",
     "network": "Network",
     "noData": "No data available"
+  },
+  "metric": {
+    "cpu": {
+      "name": "Name",
+      "clockSpeedMax": "Max Clock Speed",
+      "clockSpeedCurrent": "Current Clock Speed",
+      "numberOfCores": "Cores",
+      "numberOfLogicalProcessors": "Logical Processors",
+      "usedPercent": "Usage"
+    },
+    "ram": {
+      "total": "Total",
+      "used": "Used",
+      "free": "Free",
+      "usedPercent": "Usage"
+    },
+    "gpu": {
+      "name": "Name",
+      "driverVersion": "Driver Version",
+      "isNvidia": "Is NVIDIA",
+      "usedPercent": "GPU Usage",
+      "memoryUsedPercent": "Memory Usage",
+      "temperature": "Temperature",
+      "status": "Status",
+      "memoryTotal": "Total Memory",
+      "memoryUsed": "Used Memory"
+    },
+    "disk": {
+      "name": "Name",
+      "description": "Description",
+      "mediaType": "Media Type",
+      "model": "Model",
+      "interfaceType": "Interface Type",
+      "physicalSize": "Physical Size",
+      "usedPercent": "Usage",
+      "busyPercent": "Busy",
+      "readBps": "Read Speed",
+      "writeBps": "Write Speed",
+      "total": "Total",
+      "used": "Used",
+      "free": "Free"
+    }
   },
   "settings": {
     "updateIntervalSeconds": "Refresh Interval",
     "toggleTheme": "Toggle theme",
     "lightMode": "Light mode",
     "darkMode": "Dark mode"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "stale": "Stale",
+    "loading": "Loading"
   },
   "units": {
     "percent": "%",
@@ -34,6 +86,9 @@
     "gigabyte": "GB",
     "terabyte": "TB",
     "hertz": "Hz",
+    "kilohertz": "kHz",
+    "megahertz": "MHz",
+    "gigahertz": "GHz",
     "celsius": "°C",
     "second": "seconds",
     "minute": "minutes",

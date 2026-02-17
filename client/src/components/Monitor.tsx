@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import { useConfig } from '../context/useConfig';
 import { SystemCard } from './SystemCard';
-import type { ConfigDataClient, MonitorData } from '../types.ts';
+import type { TConfigDataClient, TMonitorData } from '../types.ts';
 import './Monitor.css';
 
 /**
@@ -12,8 +12,8 @@ import './Monitor.css';
 const Monitor = () => {
 	const { t } = useTranslation();
 	const { data: config, error: errorConfig, loading: loadingConfig, updateIntervalSeconds } = useConfig();
-	const [clients, setClients] = useState<ConfigDataClient[]>();
-	const [data, setData] = useState<MonitorData[]>();
+	const [clients, setClients] = useState<TConfigDataClient[]>();
+	const [data, setData] = useState<TMonitorData[]>();
 	const [loadings, setLoadings] = useState<boolean[]>();
 	const [errors, setErrors] = useState<(string | boolean)[]>();
 
@@ -24,7 +24,7 @@ const Monitor = () => {
 		}
 	}, [config]);
 
-	const fetchNewData = async ({ host, port, password, index }: ConfigDataClient & { index: number }) => {
+	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -87,7 +87,7 @@ const Monitor = () => {
 		return () => clearInterval(interval);
 	}, [clients, updateIntervalSeconds]);
 
-	const postRefreshInterval = async ({ host, port, password, index, interval }: ConfigDataClient & { index: number, interval: number }) => {
+	const postRefreshInterval = async ({ host, port, password, index, interval }: TConfigDataClient & { index: number, interval: number }) => {
 		setErrors(prev => {
 			const newError = [...(prev || [])];
 			newError[index] = false;
@@ -132,7 +132,7 @@ const Monitor = () => {
 			)}
 			{errorConfig && (
 				<div className="status-message error">
-					<p>{t('app.errorConfig')}: {errorConfig}</p>
+					<p><i className="fa-solid fa-triangle-exclamation"></i> {t('app.errorConfig')}: {errorConfig}</p>
 				</div>
 			)}
 			{!data && !loadingConfig && !errorConfig && (

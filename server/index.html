@@ -29,7 +29,7 @@
                 fetch(`http://${host}:${port}/status`, { headers: { "X-Auth": password }})
                 .then(r => r.json())
                 .then(result => {
-                    monitorElement.children[index].innerText = `${result.hostname} > CPU: ${result.data.cpu.usedPercent}% | Freq: ${result.data.cpu.currentClockSpeed} MHz | RAM: ${result.data.ram.usedPercent}%`;
+                    monitorElement.children[index].innerText = `${result.hostname} > CPU: ${result.data.cpu.usedPercent}% | Freq: ${result.data.cpu.clockSpeedCurrent / 1e6} MHz | RAM: ${result.data.ram.usedPercent}%`;
                     console.log('Monitor source:', index, 'Result:', result);
                 });
             });

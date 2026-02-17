@@ -7,6 +7,10 @@
     "noData": "Keine Daten verfügbar",
     "title": "PC-Monitor"
   },
+  "boolean": {
+    "true": "Ja",
+    "false": "Nein"
+  },
   "config": {
     "hostname": "Hostname",
     "operationSystem": "Betriebssystem",
@@ -14,11 +18,53 @@
   },
   "data": {
     "cpu": "CPU",
-    "disks": "Festplatte",
-    "gpus": "GPU",
+    "disk": "Festplatte",
+    "gpu": "GPU",
     "ram": "Arbeitsspeicher",
     "network": "Netzwerk",
     "noData": "Keine Daten verfügbar"
+  },
+  "metric": {
+    "cpu": {
+      "name": "Name",
+      "clockSpeedMax": "Maximale Taktrate",
+      "clockSpeedCurrent": "Aktuelle Taktrate",
+      "numberOfCores": "Kerne",
+      "numberOfLogicalProcessors": "Logische Prozessoren",
+      "usedPercent": "Auslastung"
+    },
+    "ram": {
+      "total": "Gesamt",
+      "used": "Verwendet",
+      "free": "Frei",
+      "usedPercent": "Auslastung"
+    },
+    "gpu": {
+      "name": "Name",
+      "driverVersion": "Treiberversion",
+      "isNvidia": "Ist NVIDIA",
+      "usedPercent": "GPU-Auslastung",
+      "memoryUsedPercent": "Speicherauslastung",
+      "temperature": "Temperatur",
+      "status": "Status",
+      "memoryTotal": "Gesamtspeicher",
+      "memoryUsed": "Verwendeter Speicher"
+    },
+    "disk": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "mediaType": "Medientyp",
+      "model": "Modell",
+      "interfaceType": "Schnittstellentyp",
+      "physicalSize": "Physische Größe",
+      "usedPercent": "Auslastung",
+      "busyPercent": "Beschäftigt",
+      "readBps": "Lesegeschwindigkeit",
+      "writeBps": "Schreibgeschwindigkeit",
+      "total": "Gesamt",
+      "used": "Verwendet",
+      "free": "Frei"
+    }
   },
   "settings": {
     "updateIntervalSeconds": "Aktualisierungsintervall",
@@ -26,6 +72,12 @@
     "lightMode": "Heller Modus",
     "darkMode": "Dunkler Modus"
   },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "stale": "Veraltet",
+    "loading": "Lädt"
+   },
   "units": {
     "percent": "%",
     "byte": "B",
@@ -34,6 +86,9 @@
     "gigabyte": "GB",
     "terabyte": "TB",
     "hertz": "Hz",
+    "kilohertz": "kHz",
+    "megahertz": "MHz",
+    "gigahertz": "GHz",
     "celsius": "°C",
     "second": "Sekunden",
     "minute": "Minuten",

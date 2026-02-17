@@ -1,11 +1,11 @@
 import { useContext } from 'react';
 import { ConfigContext } from './ConfigContext';
-import type { ConfigContextValue } from '../types';
+import type { TConfigContextValue } from '../types';
 
 /**
  * Hook to use config context
  */
-export const useConfig = (): ConfigContextValue => {
+export const useConfig = (): TConfigContextValue => {
 	const context = useContext(ConfigContext);
 	if (!context) {
 		throw new Error('useConfig must be used within ConfigProvider');

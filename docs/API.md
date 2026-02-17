@@ -55,7 +55,7 @@ Content-Type: application/json
       "available": 8589934592,
       "percent": 50.0
     },
-    "gpus": [
+    "gpu": [
       {
         "name": "NVIDIA GeForce RTX 3080",
         "temp": 65,
@@ -66,7 +66,7 @@ Content-Type: application/json
         }
       }
     ],
-    "disks": [
+    "disk": [
       {
         "name": "C:",
         "label": "System",

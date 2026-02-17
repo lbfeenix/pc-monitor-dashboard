@@ -114,8 +114,8 @@ Response:
   "data": {
     "cpu": { "usage": 45, "temp": 55 },
     "ram": { "used": 8192, "total": 16384 },
-    "gpus": [...],
-    "disks": [...]
+    "gpu": [...],
+    "disk": [...]
   }
 }
 ```
