@@ -1,5 +1,6 @@
 /* Main content area */
 .app-main {
+  min-height: calc(100vh - 60px - 60px); /* Adjust based on footer and header height */
   width: 100%;
   padding: 0;
 }

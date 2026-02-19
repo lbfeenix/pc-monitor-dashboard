@@ -6,6 +6,8 @@
   max-width: calc(1200px - 40px);
   margin: 0 auto;
   padding: 24px 20px;
+  background-color: var(--card-bg);
+  border-radius: 8px;
 }
 
 /* Status Messages */

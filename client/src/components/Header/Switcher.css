@@ -1,0 +1,8 @@
+.button-switcher {
+	padding: 3px 8px;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	border-radius: 3px;
+	gap: 8px;
+}

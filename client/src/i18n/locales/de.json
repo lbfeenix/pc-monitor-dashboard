@@ -5,7 +5,8 @@
     "loading": "Wird geladen...",
     "loadingConfig": "Konfiguration wird geladen...",
     "noData": "Keine Daten verfügbar",
-    "title": "PC-Monitor"
+    "title": "PC-Monitor",
+    "copyright": "© 2024 PC Monitoring Dashboard. Alle Rechte vorbehalten. Entwickelt von <0>Ladislav Brychta</0>. Quellcode auf <1>GitHub</1> verfügbar."
   },
   "boolean": {
     "true": "Ja",
@@ -68,9 +69,14 @@
   },
   "settings": {
     "updateIntervalSeconds": "Aktualisierungsintervall",
+    "toggleRefreshInterval": "Aktualisierungsintervall umschalten",
+    "toggleLanguage": "Sprache umschalten",
     "toggleTheme": "Thema wechseln",
     "lightMode": "Heller Modus",
-    "darkMode": "Dunkler Modus"
+    "darkMode": "Dunkler Modus",
+    "toggleUnits": "Einheiten wechseln",
+    "metrics": "Metrisch",
+    "imperial": "Imperial"
   },
   "status": {
     "online": "Online",
@@ -90,6 +96,7 @@
     "megahertz": "MHz",
     "gigahertz": "GHz",
     "celsius": "°C",
+    "fahrenheit": "°F",
     "second": "Sekunden",
     "minute": "Minuten",
     "hour": "Stunden",

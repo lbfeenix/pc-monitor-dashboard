@@ -1,8 +1,8 @@
+import { ReactNode } from 'react';
+
 /**
  * Shared TypeScript types for the monitoring application
  */
-
-import { TFunction } from "i18next";
 
 /**
  * Data structure for monitoring metrics
@@ -51,10 +51,12 @@ export type TConfigContextValue = {
 	error: string | null;
 };
 
+export type TTransformFunctionParams = { value: string | number | boolean | null };
+
 /**
  * Transform function types for different value types
  */
-export type TTransformFunction = (value: string | number | boolean, t: TFunction) => string;
+export type TTransformFunction = ({ value }: TTransformFunctionParams) => string | ReactNode;
 
 /**
  * Configuration for metric card property transformation
@@ -70,3 +72,10 @@ export type TMetricCardConfig = Record<
 		}
 	>
 >;
+
+export type TMetricDetail = {
+	label: string;
+	value: string;
+};
+
+export type TMetricCardPrimary = Record<string, string[]>;

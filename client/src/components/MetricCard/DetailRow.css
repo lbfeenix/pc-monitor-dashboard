@@ -1,0 +1,32 @@
+/* Detail Row */
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+
+.detail-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.detail-value {
+  color: var(--text-color);
+  font-weight: 600;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  text-align: right;
+}
+
+.number-to-percent.success {
+  color: #4caf50;
+}
+
+.number-to-percent.warning {
+  color: #ff9800;
+}
+
+.number-to-percent.error {
+  color: #f44336;
+}

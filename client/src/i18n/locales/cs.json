@@ -5,7 +5,8 @@
     "loading": "Načítání...",
     "loadingConfig": "Načítání konfigurace...",
     "noData": "Žádná data k dispozici",
-    "title": "PC Monitor"
+    "title": "PC Monitor",
+    "copyright": "© 2024 PC Monitoring Dashboard. Všechna práva vyhrazena. Vyvinul <0>Ladislav Brychta</0>. Zdrojový kód dostupný na <1>GitHub</1>."
   },
   "boolean": {
     "true": "Ano",
@@ -68,9 +69,14 @@
   },
   "settings": {
     "updateIntervalSeconds": "Interval aktualizace",
+    "toggleRefreshInterval": "Přepnout interval aktualizace",
+    "toggleLanguage": "Přepnout jazyk",
     "toggleTheme": "Přepnout téma",
     "lightMode": "Světlý režim",
-    "darkMode": "Tmavý režim"
+    "darkMode": "Tmavý režim",
+    "toggleUnits": "Přepnout jednotky",
+    "metrics": "Metrické",
+    "imperial": "Imperiální"
   },
   "status": {
     "online": "Online",
@@ -90,6 +96,7 @@
     "megahertz": "MHz",
     "gigahertz": "GHz",
     "celsius": "°C",
+    "fahrenheit": "°F",
     "second": "sekund",
     "minute": "minut",
     "hour": "hodin",

@@ -3,14 +3,14 @@ import './StatusBadge.css';
 
 type StatusType = 'online' | 'offline' | 'stale' | 'loading';
 
-interface StatusBadgeProps {
+interface IStatusBadge {
 	status: StatusType;
 }
 
 /**
  * StatusBadge component displays the current status of a system with color-coded badges
  */
-const StatusBadge = ({ status }: StatusBadgeProps) => {
+const StatusBadge = ({ status }: IStatusBadge) => {
 	const { t } = useTranslation();
 
 	return (

@@ -14,6 +14,7 @@
   --bg-color: #ffffff;
   --text-color: #213547;
   --text-secondary: #535353;
+  --text-disabled: #c0c0c0;
   --border-color: #e0e0e0;
   --button-bg: #f9f9f9;
   --button-hover: #e8e8e8;
@@ -29,6 +30,7 @@
   --bg-color: #242424;
   --text-color: rgba(255, 255, 255, 0.87);
   --text-secondary: rgba(255, 255, 255, 0.6);
+  --text-disabled: rgba(255, 255, 255, 0.3);
   --border-color: #3a3a3a;
   --button-bg: #1a1a1a;
   --button-hover: #2a2a2a;
@@ -118,18 +120,12 @@ select:focus {
   border-color: var(--link-color);
 }
 
-.monitor {
-  padding: 20px;
-  background-color: var(--card-bg);
-  border-radius: 8px;
-  margin: 20px 0;
-}
-
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     --bg-color: #ffffff;
     --text-color: #213547;
     --text-secondary: #535353;
+    --text-disabled: #c0c0c0;
     --border-color: #e0e0e0;
     --button-bg: #f9f9f9;
     --button-hover: #e8e8e8;
@@ -146,6 +142,7 @@ select:focus {
     --bg-color: #242424;
     --text-color: rgba(255, 255, 255, 0.87);
     --text-secondary: rgba(255, 255, 255, 0.6);
+    --text-disabled: rgba(255, 255, 255, 0.3);
     --border-color: #3a3a3a;
     --button-bg: #1a1a1a;
     --button-hover: #2a2a2a;
@@ -155,4 +152,29 @@ select:focus {
     --error-color: #f44336;
     color-scheme: dark;
   }
+}
+
+:root[data-units="metrics"] {
+  --distance-unit: 'km';
+  --speed-unit: 'km/h';
+  --temperature-unit: '°C';
+}
+
+:root[data-units="imperial"] {
+  --distance-unit: 'mi';
+  --speed-unit: 'mph';
+  --temperature-unit: '°F';
+}
+
+:root[data-units="metrics"] .units-metrics {
+  display: unset;
+}
+:root[data-units="metrics"] .units-imperial {
+  display: none;
+}
+:root[data-units="imperial"] .units-metrics {
+  display: none;
+}
+:root[data-units="imperial"] .units-imperial {
+  display: unset;
 }

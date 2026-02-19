@@ -1,6 +1,8 @@
-import { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { TTransformFunctionParams } from "../types";
 
-const numberToFrequency = (value: string | number | boolean, t: TFunction): string => {
+const numberToFrequency = ({value}: TTransformFunctionParams): string => {
+	const { t } = useTranslation()
 	// Convert to number if needed
 	const number = typeof value === 'number' ? value : Number(value);
 	
@@ -10,13 +12,13 @@ const numberToFrequency = (value: string | number | boolean, t: TFunction): stri
 	}
 	
 	if (number >= 1e9) {
-		return (number / 1e9).toFixed(2) + ' ' + t('units.gigahertz');
+		return (number / 1e9).toFixed(2) + t('units.gigahertz');
 	} else if (number >= 1e6) {
-		return (number / 1e6).toFixed(2) + ' ' + t('units.megahertz');
+		return (number / 1e6).toFixed(2) + t('units.megahertz');
 	} else if (number >= 1e3) {
-		return (number / 1e3).toFixed(2) + ' ' + t('units.kilohertz');
+		return (number / 1e3).toFixed(2) + t('units.kilohertz');
 	} else {
-		return number + ' ' + t('units.hertz');
+		return number + t('units.hertz');
 	}
 };
 

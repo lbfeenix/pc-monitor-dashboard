@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { LanguageSwitcher } from './Header/LanguageSwitcher'
 import { ThemeSwitcher } from './Header/ThemeSwitcher'
 import { RefreshIntervalSelector } from './Header/RefreshIntervalSelector'
 import { useConfig } from '../context/useConfig'
 import './Header.css'
+import { LanguageSelector } from './Header/LanguageSelector'
+import { UnitsSwitcher } from './Header/UnitsSwitcher'
 
 const Header = () => {
   const { t } = useTranslation()
@@ -11,17 +12,18 @@ const Header = () => {
 
   return (
 	<header className="header">
-	<div className="header-content">
-		<h1 className="header-title"><i className="fas fa-computer"></i> {t('app.title')}</h1>
-		<div className="header-controls">
-		<RefreshIntervalSelector 
-			interval={updateIntervalSeconds} 
-			onChange={setUpdateIntervalSeconds}
-		/>
-		<ThemeSwitcher />
-		<LanguageSwitcher />
+		<div className="header-content">
+			<h1 className="header-title"><i className="fa-solid fa-computer"></i> {t('app.title')}</h1>
+			<div className="header-controls">
+			<RefreshIntervalSelector 
+				interval={updateIntervalSeconds} 
+				onChange={setUpdateIntervalSeconds}
+			/>
+			<UnitsSwitcher />
+			<ThemeSwitcher />
+			<LanguageSelector />
+			</div>
 		</div>
-	</div>
 	</header>
   )
 }

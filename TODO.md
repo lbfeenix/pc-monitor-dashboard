@@ -2,9 +2,6 @@
 
 ## 🚀 High Priority
 
-- [ ] Transform temperature to Farenheit too like C/F
-- [ ] Define and tooltip percentual values in metric header
-- [ ] Add copyright into footer or header
 - [ ] Add network statistics to hardware monitoring
 - [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [ ] Possibility run server on Linux PC
@@ -41,6 +38,10 @@
 
 ## ✅ Completed
 
+- [x] Define and tooltip percentual values in metric header
+- [x] Add copyright into footer or header
+- [x] Hide unnecessary values and better GUI
+- [x] Transform temperature to Farenheit too like C/F
 - [x] Manual configuration and transformation functions for all type of fields
 - [x] Add more languages (English, Czech, German)
 - [x] Implement multi-PC monitoring view (tabs, collapsible, some visual blocks)

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { MetricCard, type MetricDetail } from './MetricCard';
+import { MetricCard } from './MetricCard';
 import { StatusBadge, type StatusType } from './StatusBadge';
-import type { TMonitorDataData } from '../types.ts';
+import type { TMetricDetail, TMonitorDataData } from '../types.ts';
 import './SystemCard.css';
 
-interface SystemCardProps {
+interface ISystemCard {
 	hostname: string;
 	osCaption: string;
 	timestamp: string;
@@ -13,18 +13,6 @@ interface SystemCardProps {
 	error?: string | boolean;
 	updateIntervalSeconds: number;
 }
-
-/**
- * Extract percentage from various value formats
- */
-const extractPercentage = (value: any): number | null => {
-	if (typeof value === 'number') return value;
-	if (typeof value === 'string') {
-		const match = value.match(/(\d+(?:\.\d+)?)\s*%/);
-		if (match) return parseFloat(match[1]);
-	}
-	return null;
-};
 
 /**
  * Safely convert value to string
@@ -52,7 +40,7 @@ const SystemCard = ({
 	isLoading, 
 	error,
 	updateIntervalSeconds 
-}: SystemCardProps) => {
+}: ISystemCard) => {
 	const { t } = useTranslation();
 
 	// Calculate status
@@ -74,7 +62,7 @@ const SystemCard = ({
 			{/* System Card Header */}
 			<div className="system-card-header">
 				<div className="system-info">
-					<h2 className="system-hostname"><i className="fas fa-computer"></i> {hostname}</h2>
+					<h2 className="system-hostname"><i className="fa-solid fa-computer"></i> {hostname}</h2>
 					<p className="system-os">{osCaption}</p>
 				</div>
 				<div className="system-status-container">
@@ -97,13 +85,7 @@ const SystemCard = ({
 				{Object.entries(data).sort(metricCardSort).map(([key, value]) => {
 					// Handle object values (like CPU, RAM, etc.)
 					if (!Array.isArray(value) && typeof value === 'object') {
-						const entries = Object.entries(value);
-						const percentageEntry = entries.find(([k]) => 
-							k.toLowerCase().includes('usage') || k.toLowerCase().includes('percent')
-						);
-						const percentage = percentageEntry ? extractPercentage(percentageEntry[1]) : null;
-
-						const details: MetricDetail[] = entries.map(([subKey, subValue]) => ({
+						const details: TMetricDetail[] = Object.entries(value).map(([subKey, subValue]) => ({
 							label: subKey,
 							value: valueToString(subValue)
 						}));
@@ -114,7 +96,6 @@ const SystemCard = ({
 								type={key}
 								title={t(`data.${key}`)}
 								details={details}
-								percentage={percentage}
 							/>
 						);
 					}
@@ -122,13 +103,7 @@ const SystemCard = ({
 					// Handle array values (like GPUs, disks, network adapters)
 					if (Array.isArray(value)) {
 						return value.map((item, i) => {
-							const entries = Object.entries(item);
-							const percentageEntry = entries.find(([k]) => 
-								k.toLowerCase().includes('usage') || k.toLowerCase().includes('percent')
-							);
-							const percentage = percentageEntry ? extractPercentage(percentageEntry[1]) : null;
-
-							const details: MetricDetail[] = entries.map(([subKey, subValue]) => ({
+							const details: TMetricDetail[] = Object.entries(item).map(([subKey, subValue]) => ({
 								label: subKey,
 								value: valueToString(subValue)
 							}));
@@ -139,7 +114,6 @@ const SystemCard = ({
 									type={key}
 									title={`${t(`data.${key}`)}${value.length > 1 ? ` ${i + 1}` : ''}`}
 									details={details}
-									percentage={percentage}
 								/>
 							);
 						});

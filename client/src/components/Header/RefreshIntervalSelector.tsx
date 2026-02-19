@@ -1,28 +1,30 @@
+import Tippy from '@tippyjs/react';
 import { useTranslation } from 'react-i18next';
 
-type RefreshIntervalSelectorProps = {
+interface IRefreshIntervalSelector {
 	interval: number;
 	onChange: (interval: number) => void;
 };
 
-const Intervals = [1, 2, 3, 5, 8, 10, 15, 20, 30].map(value => ({ value: value, label: `${value}s` }));
-
-const RefreshIntervalSelector = ({ interval, onChange }: RefreshIntervalSelectorProps) => {
+const RefreshIntervalSelector = ({ interval, onChange }: IRefreshIntervalSelector) => {
 	const { t } = useTranslation();
+	const Intervals = [1, 2, 3, 5, 8, 10, 15, 20, 30].map(value => ({ value: value, label: `${value} ${t('units.second')}` }));
 
 	return (
-		<div style={{ display: 'inline-block' }}>
-			<label htmlFor="refresh-interval" style={{ marginRight: '8px' }}>
-				{t('settings.updateIntervalSeconds')}:
-			</label>
-			<select id="refresh-interval" value={interval} onChange={(e) => onChange(Number(e.target.value))}>
-				{Intervals.map(({ value, label }) => (
-					<option key={value} value={value}>
-						{label}
-					</option>
-				))}
-			</select>
-		</div>
+		<Tippy content={t('settings.toggleRefreshInterval')}>
+			<div style={{ display: 'inline-block' }}>
+				{/* <label htmlFor="refresh-interval" style={{ marginRight: '8px' }}>
+					{t('settings.updateIntervalSeconds')}:
+				</label> */}
+				<select id="refresh-interval" value={interval} onChange={(e) => onChange(Number(e.target.value))}>
+					{Intervals.map(({ value, label }) => (
+						<option key={value} value={value}>
+							{label}
+						</option>
+					))}
+				</select>
+			</div>
+		</Tippy>
 	);
 };
 

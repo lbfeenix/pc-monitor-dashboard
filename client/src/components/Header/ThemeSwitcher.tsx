@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Tippy from '@tippyjs/react';
+import './Switcher.css';
 
 const ThemeSwitcher = () => {
 	const { t } = useTranslation();
@@ -28,21 +30,15 @@ const ThemeSwitcher = () => {
 	};
 
 	return (
-		<button
-			onClick={toggleTheme}
-			style={{
-				padding: '3px 8px',
-				cursor: 'pointer',
-				display: 'flex',
-				alignItems: 'center',
-				borderRadius: '3px',
-				gap: '8px',
-			}}
-			title={t('settings.toggleTheme')}
-		>
-			{theme === 'light' ? <i className="fa-solid fa-moon"></i> : <i className="fa-solid fa-sun"></i>}
-			<span>{theme === 'light' ? t('settings.darkMode') : t('settings.lightMode')}</span>
-		</button>
+		<Tippy content={t('settings.toggleTheme')}>
+			<button
+				onClick={toggleTheme}
+				className="button-switcher"
+			>
+				{theme === 'light' ? <i className="fa-solid fa-moon"></i> : <i className="fa-solid fa-sun"></i>}
+				<span>{theme === 'light' ? t('settings.darkMode') : t('settings.lightMode')}</span>
+			</button>
+		</Tippy>
 	);
 };
 

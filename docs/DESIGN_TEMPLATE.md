@@ -93,6 +93,7 @@ For disks:
 --surface: #ffffff;
 --text-primary: #212121;
 --text-secondary: #757575;
+--text-disabled: #c0c0c0;
 ```
 
 ### Dark Mode
@@ -106,6 +107,7 @@ For disks:
 --surface: #1e1e1e;
 --text-primary: #ffffff;
 --text-secondary: #b0b0b0;
+--text-disabled: ...
 ```
 
 ## 📊 Components for Implementation
