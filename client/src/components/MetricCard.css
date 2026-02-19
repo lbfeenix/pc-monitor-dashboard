@@ -42,3 +42,9 @@
 :root[data-theme="dark"] .metric-card:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
+
+.metric-divider {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 8px 0;
+}

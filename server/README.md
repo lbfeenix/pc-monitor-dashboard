@@ -10,15 +10,17 @@ Agent runs as HTTP server, regularly collects system metrics and provides them v
 
 ```
 server/
-├── scripts/              # PowerShell scripts
-│   ├── agent.ps1         # Main HTTP server
-│   ├── endpoints.ps1     # HTTP endpoint handlers
-│   ├── hardware.ps1      # Hardware monitoring functions
-│   ├── functions.ps1     # Utility functions
-│   └── task.ps1          # Windows scheduled task setup
-├── config.json           # Configuration (git-ignored)
-├── config.example.json   # Example configuration
-├── index.html            # Test HTML page
+├── scripts/                 # PowerShell scripts
+│   ├── agent.ps1            # Main HTTP server
+│   ├── endpoints.ps1        # HTTP endpoint handlers
+│   ├── hardware-static.ps1  # Static hardware info collection
+│   ├── hardware-smart.ps1   # S.M.A.R.T. disk data collection
+│   ├── hardware-dynamic.ps1 # Real-time metrics collection
+│   ├── functions.ps1        # Utility functions
+│   └── task.ps1             # Windows scheduled task setup
+├── config.json              # Configuration (git-ignored)
+├── config.example.json      # Example configuration
+├── index.html               # Test HTML page
 └── README.md
 ```
 

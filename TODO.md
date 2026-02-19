@@ -2,7 +2,7 @@
 
 ## 🚀 High Priority
 
-- [ ] Add network statistics to hardware monitoring
+- [ ] Add all new data into config and translations
 - [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [ ] Possibility run server on Linux PC
 
@@ -20,7 +20,7 @@
 ## 🔧 Improvements
 
 - [ ] Optimize data update performance
-- [ ] Add unit tests for hardware.ps1 functions
+- [ ] Add unit tests for hardware modules (hardware-static.ps1, hardware-smart.ps1, hardware-dynamic.ps1)
 - [ ] Improve error handling in Monitor.tsx
 - [ ] Add retry logic with exponential backoff when error occured
 
@@ -38,6 +38,7 @@
 
 ## ✅ Completed
 
+- [x] Add network statistics to hardware monitoring
 - [x] Define and tooltip percentual values in metric header
 - [x] Add copyright into footer or header
 - [x] Hide unnecessary values and better GUI

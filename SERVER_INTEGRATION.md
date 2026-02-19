@@ -13,8 +13,12 @@ C:\monitor\*.ps1 → server/scripts/
 - ✅ `agent.ps1` (4,709 bytes) - Main HTTP server
 - ✅ `endpoints.ps1` (8,033 bytes) - HTTP endpoint handlers
 - ✅ `functions.ps1` (4,713 bytes) - Utility functions
-- ✅ `hardware.ps1` (10,239 bytes) - Hardware monitoring
+- ✅ `hardware-static.ps1` - Static hardware info collection
+- ✅ `hardware-smart.ps1` - S.M.A.R.T. disk data collection
+- ✅ `hardware-dynamic.ps1` - Real-time metrics collection
 - ✅ `task.ps1` (939 bytes) - Windows scheduled task setup
+
+**Note:** Original `hardware.ps1` (10,239 bytes) was split into three specialized modules for better organization.
 
 ### 2. Copied Configuration Files
 ```
@@ -44,14 +48,17 @@ C:\monitor\ → server/
 dashboard/
 ├── server/
 │   ├── scripts/
-│   │   ├── agent.ps1            ✅ Main HTTP server
-│   │   ├── endpoints.ps1        ✅ Endpoint handlers
-│   │   ├── functions.ps1        ✅ Utility functions
-│   │   ├── hardware.ps1         ✅ Hardware monitoring
-│   │   ├── task.ps1             ✅ Scheduled task setup
-│   │   └── README.md            ✅ Scripts documentation
-│   ├── config.example.json      ✅ Example config
-│   ├── index.html               ✅ Test page
+│   │   ├── agent.ps1               ✅ Main HTTP server
+│   │   ├── endpoints.ps1           ✅ Endpoint handlers
+│   │   ├── functions.ps1           ✅ Utility functions
+│   │   ├── hardware-static.ps1     ✅ Static hardware info
+│   │   ├── hardware-smart.ps1      ✅ S.M.A.R.T. disk data
+│   │   ├── hardware-dynamic.ps1    ✅ Real-time metrics
+│   │   ├── task.ps1                ✅ Scheduled task setup
+│   │   ├── HARDWARE_MODULES.md     ✅ Hardware modules docs
+│   │   └── README.md               ✅ Scripts documentation
+│   ├── config.example.json         ✅ Example config
+│   ├── index.html                  ✅ Test page
 │   ├── .gitignore               ✅ Server gitignore
 │   └── README.md                ✅ Server documentation
 │

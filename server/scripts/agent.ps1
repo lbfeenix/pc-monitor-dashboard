@@ -18,6 +18,8 @@ $Global:CachedData = @{}
 $Global:LastUpdate = Get-Date "2000-01-01"
 $Global:StaticInfo = $null
 $Global:LastStaticUpdate = Get-Date "2000-01-01"
+$Global:SmartData = @{}
+$Global:LastSmartUpdate = Get-Date "2000-01-01"
 $Global:ConfigLastWrite = $null
 $Global:HasNvidiaSmi = $null
 
@@ -29,6 +31,7 @@ $Global:enableCORS = $true
 $Global:allowedOrigin = "*"
 $Global:updateIntervalSeconds = 2
 $Global:updateStaticIntervalSeconds = 60
+$Global:updateSmartIntervalSeconds = 10
 $Global:updateConfigIntervalSeconds = 30
 $Global:logFile = Join-Path $ServerDir "agent.log"
 
@@ -36,7 +39,9 @@ $Global:logFile = Join-Path $ServerDir "agent.log"
 # Load Modules
 # =========================
 . (Join-Path $ScriptDir "functions.ps1")
-. (Join-Path $ScriptDir "hardware.ps1")
+. (Join-Path $ScriptDir "hardware-static.ps1")
+. (Join-Path $ScriptDir "hardware-smart.ps1")
+. (Join-Path $ScriptDir "hardware-dynamic.ps1")
 . (Join-Path $ScriptDir "endpoints.ps1")
 
 Load-Config
@@ -54,6 +59,10 @@ if ($Global:HasNvidiaSmi -eq $null) {
 # Initialize static info at startup
 Write-Log "Initializing static info..."
 Update-StaticInfo
+
+# Initialize S.M.A.R.T. data
+Write-Log "Gathering S.M.A.R.T. data..."
+Update-SmartData
 
 # Initialize first data set
 Write-Log "Gathering initial hardware data..."
@@ -135,10 +144,14 @@ while ($running) {
         # Update data AFTER responding to request (but only if needed)
         $timeSinceUpdate = (Get-Date) - $Global:LastUpdate
         $timeSinceStaticUpdate = (Get-Date) - $Global:LastStaticUpdate
+        $timeSinceSmartUpdate = (Get-Date) - $Global:LastSmartUpdate
         
         # Update only if more than half the interval has passed since last update
         if ($timeSinceStaticUpdate.TotalSeconds -gt ($updateStaticIntervalSeconds * 0.75)) {
             Update-StaticInfo
+        }
+        if ($timeSinceSmartUpdate.TotalSeconds -gt ($updateSmartIntervalSeconds * 0.75)) {
+            Update-SmartData
         }
         if ($timeSinceUpdate.TotalSeconds -gt ($updateIntervalSeconds * 0.75)) {
             Update-HardwareData

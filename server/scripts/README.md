@@ -21,14 +21,27 @@ Defines HTTP endpoints:
 - `/shutdown` - Safe server shutdown
 - `/restart` - Safe server restart
 
-### hardware.ps1
-Functions for collecting hardware metrics:
-- CPU usage, temperature, frequency
+### hardware-static.ps1
+Functions for collecting static hardware information:
+- CPU specifications (cores, cache, architecture)
+- RAM module details (capacity, speed, manufacturer)
+- GPU static information (model, memory, driver)
+- Network adapter configuration
+- Physical disk information
+
+### hardware-smart.ps1
+Functions for collecting S.M.A.R.T. disk data:
+- Disk temperature
+- Failure prediction status
+- Health status
+
+### hardware-dynamic.ps1
+Functions for collecting real-time hardware metrics:
+- CPU usage and frequency
 - RAM usage and utilization
 - GPU metrics (NVIDIA via nvidia-smi)
-- Disk usage of all disks
-- Network statistics
-- System uptime
+- Disk I/O statistics and usage
+- Network bandwidth statistics
 
 ### functions.ps1
 Helper functions:

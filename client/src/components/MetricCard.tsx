@@ -29,9 +29,17 @@ const MetricCard = ({ title, type, details }: IMetricCard) => {
 		<div className="metric-card" onClick={() => setShowExtended(prev => !prev)}>
 			<Header title={title} type={type} details={details} />
 			<div className="metric-details">
-				{details.filter(metricDetailsFilter(type, showExtended)).sort(metricDetailsSort(type)).map((detail) => (
+				{details.filter(detail => MetricCardConfig[type]?.[detail.label] && metricDetailsFilter(type, showExtended)(detail)).sort(metricDetailsSort(type)).map((detail) => (
 					<DetailRow key={detail.label} type={type} detail={detail} />
 				))}
+				{showExtended ? (
+					<>
+						<hr className="metric-divider" />
+						{details.filter(detail => !MetricCardConfig[type]?.[detail.label] && metricDetailsFilter(type, showExtended)(detail)).sort(metricDetailsSort(type)).map((detail) => (
+							<DetailRow key={detail.label} type={type} detail={detail} />
+						))}
+					</>
+				) : null}
 			</div>
 			{isExtendedAvailable && (
 				<div className="extended-toggle">

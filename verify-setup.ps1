@@ -15,7 +15,9 @@ $serverFiles = @(
     "server/scripts/agent.ps1",
     "server/scripts/endpoints.ps1",
     "server/scripts/functions.ps1",
-    "server/scripts/hardware.ps1",
+    "server/scripts/hardware-static.ps1",
+    "server/scripts/hardware-smart.ps1",
+    "server/scripts/hardware-dynamic.ps1",
     "server/scripts/task.ps1"
 )
 
