@@ -28,9 +28,57 @@ function Update-StaticInfo {
             }
             l2CacheSize = if ($processor.L2CacheSize) { $processor.L2CacheSize * 1KB } else { 0 } # Convert from KB to Bytes
             l3CacheSize = if ($processor.L3CacheSize) { $processor.L3CacheSize * 1KB } else { 0 } # Convert from KB to Bytes
-            virtualizationEnabled = if ($null -ne $processor.VirtualizationFirmwareEnabled) { $processor.VirtualizationFirmwareEnabled } else { $false }
             stepping = $processor.Stepping
             revision = $processor.Revision
+        }
+        
+        # Detect virtualization - check both firmware setting and hypervisor presence
+        # If hypervisor is present, virtualization is enabled (even if firmware reports false)
+        $virtualizationEnabled = $false
+        if ($null -ne $processor.VirtualizationFirmwareEnabled -and $processor.VirtualizationFirmwareEnabled) {
+            $virtualizationEnabled = $true
+        } else {
+            # Check if hypervisor is present (Hyper-V, WSL2, etc.)
+            try {
+                $computerInfo = Get-ComputerInfo -Property HyperVisorPresent -ErrorAction SilentlyContinue
+                if ($computerInfo.HyperVisorPresent) {
+                    $virtualizationEnabled = $true
+                }
+            } catch {
+                # Fallback: Check if Hyper-V services are running
+                $hyperv = Get-Service -Name vmms -ErrorAction SilentlyContinue
+                if ($hyperv -and $hyperv.Status -eq 'Running') {
+                    $virtualizationEnabled = $true
+                }
+            }
+        }
+        $cpu.virtualizationEnabled = $virtualizationEnabled
+        
+        # Parse ProcessorId to get stepping and model information if not available from WMI
+        if ([string]::IsNullOrEmpty($cpu.stepping) -and $processor.ProcessorId -match '^[0-9A-F]{8}([0-9A-F]{8})$') {
+            try {
+                $signature = $matches[1]
+                $sigInt = [Convert]::ToUInt32($signature, 16)
+                $steppingNum = $sigInt -band 0xF
+                $modelNum = ($sigInt -shr 4) -band 0xF
+                $familyNum = ($sigInt -shr 8) -band 0xF
+                $extModelNum = ($sigInt -shr 16) -band 0xF
+                $extFamilyNum = ($sigInt -shr 20) -band 0xFF
+                
+                $displayFamily = $familyNum + $extFamilyNum
+                $displayModel = ($extModelNum -shl 4) + $modelNum
+                
+                # Set stepping as numeric value (e.g., "12")
+                $cpu.stepping = $steppingNum.ToString()
+                
+                # Set revision as Family-Model-Stepping format (e.g., "06-9E-0C")
+                if ($null -eq $cpu.revision -or $cpu.revision -eq 0) {
+                    $cpu.revision = "{0:X2}-{1:X2}-{2:X2}" -f $displayFamily, $displayModel, $steppingNum
+                }
+            }
+            catch {
+                Write-Log "Warning: Could not parse ProcessorId: $_"
+            }
         }
 
         $os = Get-CimInstance Win32_OperatingSystem
@@ -43,8 +91,8 @@ function Update-StaticInfo {
                     bankLabel = $_.BankLabel
                     deviceLocator = $_.DeviceLocator
                     capacity = $_.Capacity
-                    speed = $_.Speed # MHz
-                    configuredSpeed = $_.ConfiguredClockSpeed # MHz
+                    speed = if ($_.Speed) { $_.Speed * 1000000 } else { 0 } # Convert from MHz to Hz
+                    configuredSpeed = if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed * 1000000 } else { 0 } # Convert from MHz to Hz
                     manufacturer = if ($_.Manufacturer) { $_.Manufacturer.Trim() } else { "Unknown" }
                     partNumber = if ($_.PartNumber) { $_.PartNumber.Trim() } else { "Unknown" }
                     serialNumber = if ($_.SerialNumber) { $_.SerialNumber.Trim() } else { "Unknown" }
@@ -102,7 +150,9 @@ function Update-StaticInfo {
 
             # Get all GPU adapters and their static info
             $nvidiaIndex = 0
-            Get-CimInstance Win32_VideoController | ForEach-Object {
+            Get-CimInstance Win32_VideoController | Where-Object { 
+                $_.Name -notmatch 'Virtual|Remote|Pseudo|Mirror|TeamViewer|Parsec|Meta Virtual'
+            } | ForEach-Object {
                 $gpuInfo = @{
                     name = $_.Name
                     driverVersion = $_.DriverVersion
@@ -201,7 +251,9 @@ function Update-StaticInfo {
         # Physical disks static info
         $physicalDisks = @{}
         try {
-            Get-CimInstance Win32_DiskDrive | ForEach-Object {
+            Get-CimInstance Win32_DiskDrive | Where-Object { 
+                $_.Model -notmatch 'Virtual|VMware|VirtualBox|RAM Disk|Microsoft Virtual|Msft Virtual'
+            } | ForEach-Object {
                 $diskInfo = @{
                     model = $_.Model
                     mediaType = $_.MediaType

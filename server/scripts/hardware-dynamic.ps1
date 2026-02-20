@@ -18,17 +18,29 @@ function Update-HardwareData {
         $sectionStart = Get-Date
         $cpuLoad = 0
         $cpuFreq = 0
+        $cpuTemp = 0
+        $cpuFanSpeed = 0
         try {
-            # Use Performance Counter for CPU load (much faster than WMI)
-            $cpuCounter = Get-Counter '\Processor(_Total)\% Processor Time' -ErrorAction SilentlyContinue
-            if ($cpuCounter) {
-                $cpuLoad = [math]::Round($cpuCounter.CounterSamples[0].CookedValue, 2)
-            }
-            
-            # Get current frequency from WMI (lightweight query with specific property)
-            $processor = Get-CimInstance Win32_Processor -Property CurrentClockSpeed -ErrorAction SilentlyContinue | Select-Object -First 1
+            # Get CPU load and frequency from WMI (works on all localized Windows versions)
+            $processor = Get-CimInstance Win32_Processor -Property CurrentClockSpeed, LoadPercentage -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($processor) {
                 $cpuFreq = $processor.CurrentClockSpeed
+                $cpuLoad = if ($processor.LoadPercentage) { [double]$processor.LoadPercentage } else { 0 }
+            }
+            
+            # Try to get CPU temperature from WMI (may not work on most systems)
+            $tempProbe = Get-CimInstance Win32_TemperatureProbe -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq "OK" } | Select-Object -First 1
+            if ($tempProbe -and $tempProbe.CurrentReading) {
+                # CurrentReading is in tenths of degrees Kelvin, convert to Celsius
+                $cpuTemp = [math]::Round(($tempProbe.CurrentReading / 10) - 273.15, 1)
+            }
+            
+            # Try to get CPU fan speed from WMI (may not work on most systems)
+            $fan = Get-CimInstance Win32_Fan -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq "OK" } | Select-Object -First 1
+            if ($fan -and $fan.DesiredSpeed) {
+                # DesiredSpeed is in RPM, but we want percentage if possible
+                # Most systems don't provide this, so it will likely stay 0
+                $cpuFanSpeed = $fan.DesiredSpeed
             }
         }
         catch {
@@ -51,6 +63,8 @@ function Update-HardwareData {
             clockSpeedMax = $Global:StaticInfo.cpu.maxClockSpeed * 1e6 # Convert MHz to Hz
             clockSpeedCurrent = $cpuFreq * 1e6 # Convert MHz to Hz
             usedPercent = $cpuLoad
+            temperature = $cpuTemp
+            fanSpeed = $cpuFanSpeed
         }
         $sectionTimes['CPU'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
@@ -70,36 +84,14 @@ function Update-HardwareData {
         $sectionStart = Get-Date
         $diskIO = @{}
         try {
-            $counters = Get-Counter @(
-                '\PhysicalDisk(*)\Disk Read Bytes/sec',
-                '\PhysicalDisk(*)\Disk Write Bytes/sec',
-                '\PhysicalDisk(*)\% Disk Time'
-            ) -ErrorAction SilentlyContinue
-            
-            foreach ($sample in $counters.CounterSamples) {
-                $diskName = $sample.InstanceName
-                if ($diskName -eq "_Total") { continue }
-                
-                # Extract disk letter (from "0 C:" take "C")
-                $letter = if ($diskName -match '\s([A-Z]):') { $matches[1] } else { $null }
-                
-                if ($letter -and -not $diskIO.ContainsKey($letter)) {
+            # Use WMI performance class (language-independent)
+            Get-CimInstance Win32_PerfFormattedData_PerfDisk_LogicalDisk -ErrorAction SilentlyContinue | ForEach-Object {
+                if ($_.Name -match '^([A-Z]):$') {
+                    $letter = $matches[1]
                     $diskIO[$letter] = @{
-                        readBps = 0
-                        writeBps = 0
-                        busyPercent = 0
-                    }
-                }
-                
-                if ($letter) {
-                    if ($sample.Path -like "*Read Bytes*") {
-                        $diskIO[$letter].readBps = $sample.CookedValue
-                    }
-                    elseif ($sample.Path -like "*Write Bytes*") {
-                        $diskIO[$letter].writeBps = $sample.CookedValue
-                    }
-                    elseif ($sample.Path -like "*% Disk Time*") {
-                        $diskIO[$letter].busyPercent = [math]::Round($sample.CookedValue, 1)
+                        readBps = $_.DiskReadBytesPersec
+                        writeBps = $_.DiskWriteBytesPersec
+                        busyPercent = [math]::Round($_.PercentDiskTime, 1)
                     }
                 }
             }
@@ -331,26 +323,12 @@ function Update-HardwareData {
             # Get network performance counters for bandwidth usage
             $netCounters = @{}
             try {
-                $counters = Get-Counter @(
-                    '\Network Interface(*)\Bytes Sent/sec',
-                    '\Network Interface(*)\Bytes Received/sec'
-                ) -ErrorAction SilentlyContinue
-                
-                foreach ($sample in $counters.CounterSamples) {
-                    $adapterName = $sample.InstanceName
-                    
-                    if (-not $netCounters.ContainsKey($adapterName)) {
-                        $netCounters[$adapterName] = @{
-                            bytesSentPerSec = 0
-                            bytesReceivedPerSec = 0
-                        }
-                    }
-                    
-                    if ($sample.Path -like "*Bytes Sent*") {
-                        $netCounters[$adapterName].bytesSentPerSec = $sample.CookedValue
-                    }
-                    elseif ($sample.Path -like "*Bytes Received*") {
-                        $netCounters[$adapterName].bytesReceivedPerSec = $sample.CookedValue
+                # Use WMI performance class (language-independent)
+                Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction SilentlyContinue | ForEach-Object {
+                    $adapterName = $_.Name
+                    $netCounters[$adapterName] = @{
+                        bytesSentPerSec = $_.BytesSentPersec
+                        bytesReceivedPerSec = $_.BytesReceivedPersec
                     }
                 }
             }
@@ -377,9 +355,13 @@ function Update-HardwareData {
                 if ($matchingCounter -and $netCounters.ContainsKey($matchingCounter)) {
                     $network.bytesSentPerSec = [math]::Round($netCounters[$matchingCounter].bytesSentPerSec, 0)
                     $network.bytesReceivedPerSec = [math]::Round($netCounters[$matchingCounter].bytesReceivedPerSec, 0)
+                    $network.totalBytesPerSec = $network.bytesSentPerSec + $network.bytesReceivedPerSec
+                    $network.usedPercent = if ($staticNet.linkSpeed -gt 0) { [math]::Round(($network.totalBytesPerSec * 8) / $staticNet.linkSpeed * 100, 2) } else { 0 } # Convert to bits per second
                 } else {
                     $network.bytesSentPerSec = 0
                     $network.bytesReceivedPerSec = 0
+                    $network.totalBytesPerSec = 0
+                    $network.usedPercent = 0
                 }
                 
                 # Remove interfaceIndex from output (only needed internally)

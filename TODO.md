@@ -2,7 +2,6 @@
 
 ## 🚀 High Priority
 
-- [ ] Add all new data into config and translations
 - [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [ ] Possibility run server on Linux PC
 
@@ -38,6 +37,7 @@
 
 ## ✅ Completed
 
+- [x] Add all new data into config and translations
 - [x] Add network statistics to hardware monitoring
 - [x] Define and tooltip percentual values in metric header
 - [x] Add copyright into footer or header

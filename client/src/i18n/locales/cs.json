@@ -28,34 +28,78 @@
   "metric": {
     "cpu": {
       "name": "Název",
-      "clockSpeedMax": "Maximální frekvence",
+      "usedPercent": "Využití",
       "clockSpeedCurrent": "Aktuální frekvence",
-      "numberOfCores": "Jader",
-      "numberOfLogicalProcessors": "Logických procesorů",
-      "usedPercent": "Využití"
+      "clockSpeedMax": "Maximální frekvence",
+      "processorId": "ID procesoru",
+      "manufacturer": "Výrobce",
+      "socketDesignation": "Patice",
+      "architecture": "Architektura",
+      "revision": "Revize",
+      "stepping": "Stepping",
+      "numberOfCores": "Počet jader",
+      "numberOfLogicalProcessors": "Počet logických procesorů",
+      "l2CacheSize": "L2 cache",
+      "l3CacheSize": "L3 cache",
+      "virtualizationEnabled": "Virtualizace povolena",
+      "temperature": "Teplota",
+      "fanSpeed": "Rychlost ventilátoru"
     },
     "ram": {
       "total": "Celkem",
       "used": "Použito",
       "free": "Volno",
-      "usedPercent": "Využití"
+      "usedPercent": "Využití",
+      "modules": "Moduly"
+    },
+    "ramModules": {
+      "bankLabel": "Banka",
+      "capacity": "Kapacita",
+      "speed": "Rychlost",
+      "configuredSpeed": "Nastavená rychlost",
+      "manufacturer": "Výrobce",
+      "partNumber": "Katalogové číslo",
+      "serialNumber": "Sériové číslo",
+      "deviceLocator": "Umístění",
+      "memoryType": "Typ paměti",
+      "formFactor": "Typ modulu"
     },
     "gpu": {
       "name": "Název",
+      "videoProcessor": "Videoprocesor",
+      "pnpDeviceId": "PnP ID zařízení",
       "driverVersion": "Verze ovladače",
+      "nvidiaDriverVersion": "Verze NVIDIA ovladače",
+      "driverDate": "Datum ovladače",
+      "adapterCompatibility": "Kompatibilita adaptéru",
+      "videoArchitecture": "Video architektura",
+      "computeCapability": "Výpočetní schopnost",
+      "fanSpeed": "Rychlost ventilátoru",
+      "powerDraw": "Spotřeba energie",
+      "pciBusId": "PCI Bus ID",
       "isNvidia": "Je NVIDIA",
+      "clockSpeed": "Takt GPU",
       "usedPercent": "Využití GPU",
+      "memoryClockSpeed": "Takt paměti",
       "memoryUsedPercent": "Využití paměti",
       "temperature": "Teplota",
-      "status": "Stav",
       "memoryTotal": "Celková paměť",
-      "memoryUsed": "Použitá paměť"
+      "memoryUsed": "Použitá paměť",
+      "currentVerticalResolution": "Vertikální rozlišení",
+      "currentHorizontalResolution": "Horizontální rozlišení",
+      "currentRefreshRate": "Obnovovací frekvence",
+      "status": "Stav"
     },
     "disk": {
       "name": "Název",
       "description": "Popis",
       "mediaType": "Typ média",
       "model": "Model",
+      "serialNumber": "Sériové číslo",
+      "firmwareRevision": "Verze firmwaru",
+      "capabilityDescriptions": "Popis schopností",
+      "partitions": "Oddíly",
+      "temperature": "Teplota",
       "interfaceType": "Typ rozhraní",
       "physicalSize": "Fyzická velikost",
       "usedPercent": "Využití",
@@ -64,7 +108,25 @@
       "writeBps": "Rychlost zápisu",
       "total": "Celkem",
       "used": "Použito",
-      "free": "Volno"
+      "free": "Volno",
+      "healthStatus": "Stav zdraví",
+      "predictFailure": "Předpověď selhání",
+      "status": "Stav"
+    },
+    "network": {
+      "usedPercent": "Využití",
+      "name": "Název",
+      "description": "Popis",
+      "physicalAdapter": "Fyzický adaptér",
+      "macAddress": "MAC adresa",
+      "ipAddress": "IP adresa",
+      "mediaType": "Typ média",
+      "linkSpeed": "Rychlost spojení",
+      "bytesReceivedPerSec": "Přijato za sekundu",
+      "bytesSentPerSec": "Odesláno za sekundu",
+      "totalBytesPerSec": "Celkem za sekundu",
+      "prefixLength": "Délka prefixu",
+      "status": "Stav"
     }
   },
   "settings": {
@@ -103,6 +165,9 @@
     "day": "dní",
     "week": "týdnů",
     "month": "měsíců",
-    "year": "let"
+    "year": "let",
+    "watt": "W",
+    "kilowatt": "kW",
+    "megawatt": "MW"
   }
 }

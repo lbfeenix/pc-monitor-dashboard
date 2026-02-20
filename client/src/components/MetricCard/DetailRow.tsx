@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import './DetailRow.css';
-import { MetricCardConfig } from '../MetricCardConfig';
 import { TMetricDetail } from '../../types';
+import RamModules from './RamModules';
+import { MetricCardConfig } from '../MetricCardConfig';
 
 interface IDetailRow {
 	type: string;
@@ -13,12 +14,19 @@ interface IDetailRow {
  */
 const DetailRow = ({ type, detail }: IDetailRow) => {
 	const { t } = useTranslation()
+	const configItem = MetricCardConfig[type]?.[detail.label];
+	const isZeroMarked = configItem?.zeroMark && Number(detail.value) === 0;
 
 	return (
-		<div className="detail-item">
-			<span className="detail-label">{t(`metric.${type}.${detail.label}`, { defaultValue: detail.label })}:</span>
-			<span className="detail-value">{MetricCardConfig[type]?.[detail.label]?.transform?.({ value: detail.value }) ?? detail.value}</span>
-		</div>
+		<>
+			<div className={`detail-item${isZeroMarked ? ' zero-mark' : ''}`}>
+				<span className="detail-label">{t(`metric.${type}.${detail.label}`, { defaultValue: detail.label })}:</span>
+				<span className="detail-value">{configItem?.transform?.({ value: detail.value }) ?? detail.value}</span>
+			</div>
+			{type === 'ram' && detail.label === 'modules' && (
+				<RamModules value={detail.value} />
+			)}
+		</>
 	);
 };
 

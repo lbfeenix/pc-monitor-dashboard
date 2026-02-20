@@ -28,34 +28,78 @@
   "metric": {
     "cpu": {
       "name": "Name",
-      "clockSpeedMax": "Max Clock Speed",
+      "usedPercent": "Usage",
       "clockSpeedCurrent": "Current Clock Speed",
-      "numberOfCores": "Cores",
-      "numberOfLogicalProcessors": "Logical Processors",
-      "usedPercent": "Usage"
+      "clockSpeedMax": "Max Clock Speed",
+      "processorId": "Processor ID",
+      "manufacturer": "Manufacturer",
+      "socketDesignation": "Socket Designation",
+      "architecture": "Architecture",
+      "revision": "Revision",
+      "stepping": "Stepping",
+      "numberOfCores": "Number of Cores",
+      "numberOfLogicalProcessors": "Number of Logical Processors",
+      "l2CacheSize": "L2 Cache Size",
+      "l3CacheSize": "L3 Cache Size",
+      "virtualizationEnabled": "Virtualization Enabled",
+      "temperature": "Temperature",
+      "fanSpeed": "Fan Speed"
     },
     "ram": {
       "total": "Total",
       "used": "Used",
       "free": "Free",
-      "usedPercent": "Usage"
+      "usedPercent": "Usage",
+      "modules": "Modules"
+    },
+    "ramModules": {
+      "bankLabel": "Bank Label",
+      "capacity": "Capacity",
+      "speed": "Speed",
+      "configuredSpeed": "Configured Speed",
+      "manufacturer": "Manufacturer",
+      "partNumber": "Part Number",
+      "serialNumber": "Serial Number",
+      "deviceLocator": "Device Locator",
+      "memoryType": "Memory Type",
+      "formFactor": "Form Factor"
     },
     "gpu": {
       "name": "Name",
+      "videoProcessor": "Video Processor",
+      "pnpDeviceId": "PnP Device ID",
       "driverVersion": "Driver Version",
+      "nvidiaDriverVersion": "NVIDIA Driver Version",
+      "driverDate": "Driver Date",
+      "adapterCompatibility": "Adapter Compatibility",
+      "videoArchitecture": "Video Architecture",
+      "computeCapability": "Compute Capability",
+      "fanSpeed": "Fan Speed",
+      "powerDraw": "Power Draw",
+      "pciBusId": "PCI Bus ID",
       "isNvidia": "Is NVIDIA",
+      "clockSpeed": "GPU Clock Speed",
       "usedPercent": "GPU Usage",
+      "memoryClockSpeed": "Memory Clock Speed",
       "memoryUsedPercent": "Memory Usage",
       "temperature": "Temperature",
-      "status": "Status",
       "memoryTotal": "Total Memory",
-      "memoryUsed": "Used Memory"
+      "memoryUsed": "Used Memory",
+      "currentVerticalResolution": "Vertical Resolution",
+      "currentHorizontalResolution": "Horizontal Resolution",
+      "currentRefreshRate": "Refresh Rate",
+      "status": "Status"
     },
     "disk": {
       "name": "Name",
       "description": "Description",
       "mediaType": "Media Type",
       "model": "Model",
+      "serialNumber": "Serial Number",
+      "firmwareRevision": "Firmware Revision",
+      "capabilityDescriptions": "Capability Descriptions",
+      "partitions": "Partitions",
+      "temperature": "Temperature",
       "interfaceType": "Interface Type",
       "physicalSize": "Physical Size",
       "usedPercent": "Usage",
@@ -64,7 +108,25 @@
       "writeBps": "Write Speed",
       "total": "Total",
       "used": "Used",
-      "free": "Free"
+      "free": "Free",
+      "healthStatus": "Health Status",
+      "predictFailure": "Predict Failure",
+      "status": "Status"
+    },
+    "network": {
+      "usedPercent": "Usage",
+      "name": "Name",
+      "description": "Description",
+      "physicalAdapter": "Physical Adapter",
+      "macAddress": "MAC Address",
+      "ipAddress": "IP Address",
+      "mediaType": "Media Type",
+      "linkSpeed": "Link Speed",
+      "bytesReceivedPerSec": "Received per Second",
+      "bytesSentPerSec": "Sent per Second",
+      "totalBytesPerSec": "Total per Second",
+      "prefixLength": "Prefix Length",
+      "status": "Status"
     }
   },
   "settings": {
@@ -103,6 +165,9 @@
     "day": "days",
     "week": "weeks",
     "month": "months",
-    "year": "years"
+    "year": "years",
+    "watt": "W",
+    "kilowatt": "kW",
+    "megawatt": "MW"
   }
 }

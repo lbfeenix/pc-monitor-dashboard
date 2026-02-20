@@ -51,7 +51,7 @@ export type TConfigContextValue = {
 	error: string | null;
 };
 
-export type TTransformFunctionParams = { value: string | number | boolean | null };
+export type TTransformFunctionParams = { value: string | number | boolean | null | unknown };
 
 /**
  * Transform function types for different value types
@@ -69,6 +69,7 @@ export type TMetricCardConfig = Record<
 			extended?: boolean;
 			position?: number;
 			hidden?: boolean;
+			zeroMark?: boolean;
 		}
 	>
 >;

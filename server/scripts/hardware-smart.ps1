@@ -10,15 +10,37 @@ function Update-SmartData {
         # Get S.M.A.R.T. data for disk health and temperature
         $smartData = @{}
         try {
+            # Create mapping between SMART InstanceName and Physical Drive Index
+            $instanceToIndex = @{}
+            Get-CimInstance Win32_DiskDrive -ErrorAction SilentlyContinue | ForEach-Object {
+                $index = $_.Index
+                $pnpId = $_.PNPDeviceID
+                # Extract the base part of PNPDeviceID (before the last backslash)
+                # e.g., "SCSI\DISK&VEN_ST8000VX&PROD_0022-2EJ112\4&632E028&0&000400" -> "SCSI\DISK&VEN_ST8000VX&PROD_0022-2EJ112"
+                if ($pnpId -match '^([^\\]+\\[^\\]+)\\') {
+                    $baseId = $matches[1].ToLower()
+                    $instanceToIndex[$baseId] = $index
+                }
+            }
+            
             # Try to get S.M.A.R.T. data from WMI
             $smartInfo = Get-CimInstance -Namespace root\wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction SilentlyContinue
             $smartThresholds = Get-CimInstance -Namespace root\wmi -ClassName MSStorageDriver_FailurePredictData -ErrorAction SilentlyContinue
             
             if ($smartInfo) {
                 foreach ($smart in $smartInfo) {
-                    # Extract disk index from InstanceName
-                    if ($smart.InstanceName -match 'PhysicalDrive(\d+)') {
-                        $diskIdx = [int]$matches[1]
+                    # Extract disk index by matching InstanceName with PNPDeviceID
+                    $diskIdx = -1
+                    $instanceName = $smart.InstanceName.ToLower()
+                    
+                    foreach ($baseId in $instanceToIndex.Keys) {
+                        if ($instanceName.StartsWith($baseId)) {
+                            $diskIdx = [int]$instanceToIndex[$baseId]
+                            break
+                        }
+                    }
+                    
+                    if ($diskIdx -ge 0) {
                         if (-not $smartData.ContainsKey($diskIdx)) {
                             $smartData[$diskIdx] = @{}
                         }
@@ -28,38 +50,102 @@ function Update-SmartData {
                 }
             }
             
-            # Try to get temperature from S.M.A.R.T. attributes
+            # Try to get temperature and health indicators from S.M.A.R.T. attributes
             if ($smartThresholds) {
                 foreach ($smart in $smartThresholds) {
-                    if ($smart.InstanceName -match 'PhysicalDrive(\d+)') {
-                        $diskIdx = [int]$matches[1]
+                    # Extract disk index by matching InstanceName with PNPDeviceID
+                    $diskIdx = -1
+                    $instanceName = $smart.InstanceName.ToLower()
+                    
+                    foreach ($baseId in $instanceToIndex.Keys) {
+                        if ($instanceName.StartsWith($baseId)) {
+                            $diskIdx = [int]$instanceToIndex[$baseId]
+                            break
+                        }
+                    }
+                    
+                    if ($diskIdx -ge 0) {
                         if (-not $smartData.ContainsKey($diskIdx)) {
                             $smartData[$diskIdx] = @{}
                         }
                         
-                        # Parse VendorSpecific data to extract temperature (attribute 194 or 0xC2)
+                        # Parse VendorSpecific data to extract temperature and health indicators
                         if ($smart.VendorSpecific -and $smart.VendorSpecific.Count -gt 0) {
                             # SMART data structure: each attribute is 12 bytes
                             # Offset 0: Attribute ID
-                            # Offset 5: Raw value (6 bytes, little-endian)
+                            # Offset 3: Current Value
+                            # Offset 4: Worst Value  
+                            # Offset 5: Raw value (first byte, most relevant for counters)
+                            
+                            # Critical attributes for health status
+                            $reallocatedSectors = 0      # ID 5
+                            $currentPendingSectors = 0   # ID 197
+                            $offlineUncorrectable = 0    # ID 198
+                            $reportedUncorrectable = 0   # ID 187
+                            $commandTimeout = 0          # ID 188
+                            $powerOnHours = 0            # ID 9
+                            $powerCycleCount = 0         # ID 12
+                            
                             for ($i = 2; $i -lt $smart.VendorSpecific.Count - 12; $i += 12) {
                                 $attrId = $smart.VendorSpecific[$i]
+                                $current = $smart.VendorSpecific[$i + 3]
+                                $worst = $smart.VendorSpecific[$i + 4]
+                                $raw = $smart.VendorSpecific[$i + 5]
                                 
-                                # Attribute 194 (0xC2) is temperature in most drives
-                                if ($attrId -eq 194 -or $attrId -eq 0xC2) {
-                                    $temp = $smart.VendorSpecific[$i + 5]
-                                    if ($temp -gt 0 -and $temp -lt 120) {  # Sanity check
-                                        $smartData[$diskIdx].temperature = $temp
+                                switch ($attrId) {
+                                    # Temperature attributes
+                                    194 {  # Temperature Celsius
+                                        if ($raw -gt 0 -and $raw -lt 120) {
+                                            $smartData[$diskIdx].temperature = $raw
+                                        }
                                     }
-                                }
-                                # Attribute 190 (0xBE) is also temperature on some drives
-                                elseif (($attrId -eq 190 -or $attrId -eq 0xBE) -and -not $smartData[$diskIdx].ContainsKey('temperature')) {
-                                    $temp = $smart.VendorSpecific[$i + 5]
-                                    if ($temp -gt 0 -and $temp -lt 120) {
-                                        $smartData[$diskIdx].temperature = $temp
+                                    190 {  # Airflow Temperature (fallback if 194 not found)
+                                        if ($raw -gt 0 -and $raw -lt 120 -and -not $smartData[$diskIdx].ContainsKey('temperature')) {
+                                            $smartData[$diskIdx].temperature = $raw
+                                        }
                                     }
+                                    
+                                    # Critical health attributes
+                                    5   { $reallocatedSectors = $raw }      # Reallocated Sectors
+                                    197 { $currentPendingSectors = $raw }   # Current Pending Sectors
+                                    198 { $offlineUncorrectable = $raw }    # Offline Uncorrectable
+                                    187 { $reportedUncorrectable = $raw }   # Reported Uncorrectable Errors
+                                    188 { $commandTimeout = $raw }          # Command Timeout
+                                    9   { $powerOnHours = $raw }            # Power-On Hours
+                                    12  { $powerCycleCount = $raw }         # Power Cycle Count
                                 }
                             }
+                            
+                            # Determine health status based on critical attributes
+                            $healthIssues = @()
+                            if ($reallocatedSectors -gt 0) {
+                                $healthIssues += "Reallocated: $reallocatedSectors"
+                            }
+                            if ($currentPendingSectors -gt 0) {
+                                $healthIssues += "Pending: $currentPendingSectors"
+                            }
+                            if ($offlineUncorrectable -gt 0) {
+                                $healthIssues += "Uncorrectable: $offlineUncorrectable"
+                            }
+                            if ($reportedUncorrectable -gt 0) {
+                                $healthIssues += "Errors: $reportedUncorrectable"
+                            }
+                            if ($commandTimeout -gt 5) {
+                                $healthIssues += "Timeouts: $commandTimeout"
+                            }
+                            
+                            # Update health status with more informative message
+                            if ($healthIssues.Count -gt 0) {
+                                $smartData[$diskIdx].reason = "Warning: " + ($healthIssues -join ", ")
+                            } elseif ($smartData[$diskIdx].predictFailure) {
+                                $smartData[$diskIdx].reason = "Failure predicted"
+                            } else {
+                                $smartData[$diskIdx].reason = "Healthy"
+                            }
+                            
+                            # Store additional metrics for potential future use
+                            $smartData[$diskIdx].powerOnHours = $powerOnHours
+                            $smartData[$diskIdx].powerCycleCount = $powerCycleCount
                         }
                     }
                 }

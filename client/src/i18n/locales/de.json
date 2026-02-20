@@ -28,34 +28,78 @@
   "metric": {
     "cpu": {
       "name": "Name",
-      "clockSpeedMax": "Maximale Taktrate",
+      "usedPercent": "Auslastung",
       "clockSpeedCurrent": "Aktuelle Taktrate",
-      "numberOfCores": "Kerne",
-      "numberOfLogicalProcessors": "Logische Prozessoren",
-      "usedPercent": "Auslastung"
+      "clockSpeedMax": "Maximale Taktrate",
+      "processorId": "Prozessor-ID",
+      "manufacturer": "Hersteller",
+      "socketDesignation": "Sockelbezeichnung",
+      "architecture": "Architektur",
+      "revision": "Revision",
+      "stepping": "Stepping",
+      "numberOfCores": "Anzahl der Kerne",
+      "numberOfLogicalProcessors": "Anzahl logischer Prozessoren",
+      "l2CacheSize": "L2-Cache-Größe",
+      "l3CacheSize": "L3-Cache-Größe",
+      "virtualizationEnabled": "Virtualisierung aktiviert",
+      "temperature": "Temperatur",
+      "fanSpeed": "Lüftergeschwindigkeit"
     },
     "ram": {
       "total": "Gesamt",
       "used": "Verwendet",
       "free": "Frei",
-      "usedPercent": "Auslastung"
+      "usedPercent": "Auslastung",
+      "modules": "Modules"
+    },
+    "ramModules": {
+      "bankLabel": "Bankbezeichnung",
+      "capacity": "Kapazität",
+      "speed": "Geschwindigkeit",
+      "configuredSpeed": "Konfigurierte Geschwindigkeit",
+      "manufacturer": "Hersteller",
+      "partNumber": "Teilenummer",
+      "serialNumber": "Seriennummer",
+      "deviceLocator": "Gerätestandort",
+      "memoryType": "Speichertyp",
+      "formFactor": "Formfaktor"
     },
     "gpu": {
       "name": "Name",
+      "videoProcessor": "Videoprozessor",
+      "pnpDeviceId": "PnP-Geräte-ID",
       "driverVersion": "Treiberversion",
+      "nvidiaDriverVersion": "NVIDIA-Treiberversion",
+      "driverDate": "Treiberdatum",
+      "adapterCompatibility": "Adapterkompatibilität",
+      "videoArchitecture": "Videoarchitektur",
+      "computeCapability": "Rechenfähigkeit",
+      "fanSpeed": "Lüftergeschwindigkeit",
+      "powerDraw": "Leistungsaufnahme",
+      "pciBusId": "PCI-Bus-ID",
       "isNvidia": "Ist NVIDIA",
+      "clockSpeed": "GPU-Taktrate",
       "usedPercent": "GPU-Auslastung",
+      "memoryClockSpeed": "Speichertaktrate",
       "memoryUsedPercent": "Speicherauslastung",
       "temperature": "Temperatur",
-      "status": "Status",
       "memoryTotal": "Gesamtspeicher",
-      "memoryUsed": "Verwendeter Speicher"
+      "memoryUsed": "Verwendeter Speicher",
+      "currentVerticalResolution": "Vertikale Auflösung",
+      "currentHorizontalResolution": "Horizontale Auflösung",
+      "currentRefreshRate": "Bildwiederholrate",
+      "status": "Status"
     },
     "disk": {
       "name": "Name",
       "description": "Beschreibung",
       "mediaType": "Medientyp",
       "model": "Modell",
+      "serialNumber": "Seriennummer",
+      "firmwareRevision": "Firmware-Revision",
+      "capabilityDescriptions": "Fähigkeitsbeschreibungen",
+      "partitions": "Partitionen",
+      "temperature": "Temperatur",
       "interfaceType": "Schnittstellentyp",
       "physicalSize": "Physische Größe",
       "usedPercent": "Auslastung",
@@ -64,7 +108,25 @@
       "writeBps": "Schreibgeschwindigkeit",
       "total": "Gesamt",
       "used": "Verwendet",
-      "free": "Frei"
+      "free": "Frei",
+      "healthStatus": "Gesundheitszustand",
+      "predictFailure": "Ausfall vorhersagen",
+      "status": "Status"
+    },
+    "network": {
+      "usedPercent": "Auslastung",
+      "name": "Name",
+      "description": "Beschreibung",
+      "physicalAdapter": "Physischer Adapter",
+      "macAddress": "MAC-Adresse",
+      "ipAddress": "IP-Adresse",
+      "mediaType": "Medientyp",
+      "linkSpeed": "Verbindungsgeschwindigkeit",
+      "bytesReceivedPerSec": "Empfangen pro Sekunde",
+      "bytesSentPerSec": "Gesendet pro Sekunde",
+      "totalBytesPerSec": "Gesamt pro Sekunde",
+      "prefixLength": "Präfixlänge",
+      "status": "Status"
     }
   },
   "settings": {
@@ -103,6 +165,9 @@
     "day": "Tage",
     "week": "Wochen",
     "month": "Monate",
-    "year": "Jahre"
+    "year": "Jahre",
+    "watt": "W",
+    "kilowatt": "kW",
+    "megawatt": "MW"
   }
 }

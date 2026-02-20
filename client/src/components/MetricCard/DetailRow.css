@@ -2,9 +2,17 @@
 .detail-item {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  /* align-items: center; */
   font-size: 0.85rem;
   padding: 4px 0;
+}
+
+.detail-item.zero-mark {
+  color: var(--text-disabled);
+  text-decoration: line-through;
+}
+.detail-item.zero-mark * {
+  color: var(--text-disabled) !important;
 }
 
 .detail-label {

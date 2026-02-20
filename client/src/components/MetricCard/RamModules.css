@@ -1,0 +1,7 @@
+.ram-modules-card {
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  padding: 8px 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}

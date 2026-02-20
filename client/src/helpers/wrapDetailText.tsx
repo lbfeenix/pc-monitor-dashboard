@@ -15,7 +15,7 @@ const wrapDetailText = ({ value }: TTransformFunctionParams): string | ReactNode
 			</Tippy>
 		);
 	}
-	return value;
+	return value?.toString() ?? '';
 }
 
 export default wrapDetailText;
