@@ -14,7 +14,6 @@ function Update-StaticInfo {
             socketDesignation = $processor.SocketDesignation
             numberOfCores = $processor.NumberOfCores
             numberOfLogicalProcessors = $processor.NumberOfLogicalProcessors
-            maxClockSpeed = $processor.MaxClockSpeed
             architecture = switch ($processor.Architecture) {
                 0 { "x86" }
                 1 { "MIPS" }
@@ -53,6 +52,13 @@ function Update-StaticInfo {
             }
         }
         $cpu.virtualizationEnabled = $virtualizationEnabled
+        
+        # Add placeholders for dynamic fields that will be updated in hardware-dynamic.ps1
+        $cpu.clockSpeedMax = $processor.MaxClockSpeed * 1e6  # Convert MHz to Hz
+        $cpu.clockSpeedCurrent = 0  # Will be updated dynamically
+        $cpu.usedPercent = 0  # Will be updated dynamically
+        $cpu.temperature = 0  # Will be updated dynamically
+        $cpu.fanSpeed = 0  # Will be updated dynamically
         
         # Parse ProcessorId to get stepping and model information if not available from WMI
         if ([string]::IsNullOrEmpty($cpu.stepping) -and $processor.ProcessorId -match '^[0-9A-F]{8}([0-9A-F]{8})$') {
@@ -248,7 +254,7 @@ function Update-StaticInfo {
             Write-Log "ERROR getting network adapter static info: $_"
         }
         
-        # Physical disks static info
+        # Physical disks static info (for mapping to logical disks)
         $physicalDisks = @{}
         try {
             Get-CimInstance Win32_DiskDrive | Where-Object { 
@@ -282,12 +288,84 @@ function Update-StaticInfo {
             Write-Log "ERROR getting physical disk static info: $_"
         }
         
+        # Logical disks - create complete structure with static info
+        # Mapping logical to physical disks
+        $logicalToPhysical = @{}
+        try {
+            Get-CimInstance Win32_LogicalDiskToPartition | ForEach-Object {
+                $partitionID = $_.Antecedent.DeviceID
+                $logicalID = $_.Dependent.DeviceID
+                
+                if ($logicalID -match '^([A-Z]):$') {
+                    $driveLetter = $matches[1]
+                    if ($partitionID -match 'Disk #(\d+)') {
+                        $diskNumber = $matches[1]
+                        $physicalDiskID = "\\.\PHYSICALDRIVE$diskNumber"
+                        $logicalToPhysical[$driveLetter] = $physicalDiskID
+                    }
+                }
+            }
+        }
+        catch {
+            Write-Log "ERROR mapping logical to physical disks: $_"
+        }
+        
+        # Build complete disk structures with all fields
+        $logicalDisks = @()
+        Get-PSDrive -PSProvider FileSystem | Where-Object {$null -ne $_.Free} | ForEach-Object {
+            $disk = @{
+                name = $_.Name
+                description = $_.Description
+                total = 0  # Will be updated dynamically
+                used = 0  # Will be updated dynamically
+                free = 0  # Will be updated dynamically
+                usedPercent = 0  # Will be updated dynamically
+                readBps = 0  # Will be updated dynamically
+                writeBps = 0  # Will be updated dynamically
+                busyPercent = 0  # Will be updated dynamically
+                temperature = 0  # Will be updated dynamically
+                status = "Unknown"  # Will be updated dynamically
+                model = "Unknown"
+                mediaType = "Unknown"
+                interfaceType = "Unknown"
+                physicalSize = 0
+                serialNumber = "Unknown"
+                firmwareRevision = "Unknown"
+                partitions = 0
+                capabilityDescriptions = "Unknown"
+                predictFailure = $false
+                healthStatus = "Unknown"
+            }
+            
+            # Add physical disk information if available
+            if ($logicalToPhysical.ContainsKey($_.Name) -and $physicalDisks.ContainsKey($logicalToPhysical[$_.Name])) {
+                $physInfo = $physicalDisks[$logicalToPhysical[$_.Name]]
+                $disk.model = $physInfo.model
+                $disk.mediaType = $physInfo.mediaType
+                $disk.interfaceType = $physInfo.interfaceType
+                $disk.physicalSize = $physInfo.size
+                $disk.serialNumber = $physInfo.serialNumber
+                $disk.firmwareRevision = $physInfo.firmwareRevision
+                $disk.partitions = $physInfo.partitions
+                $disk.capabilityDescriptions = $physInfo.capabilityDescriptions
+                
+                # Store mapping for dynamic updates
+                $disk._physicalDiskID = $logicalToPhysical[$_.Name]
+                if ($physInfo.ContainsKey('diskIndex')) {
+                    $disk._diskIndex = $physInfo.diskIndex
+                }
+            }
+            
+            $logicalDisks += $disk
+        }
+        
         $Global:StaticInfo = @{
             cpu = $cpu
             ram = $ram
             gpu = $gpuAdapters
             network = $networkAdapters
-            disk = $physicalDisks
+            physicalDisks = $physicalDisks  # Keep for reference
+            disks = $logicalDisks  # Complete disk structures
             osCaption = $os.Caption
             hostname = $env:COMPUTERNAME
         }

@@ -4,6 +4,7 @@ import { TMetricDetail } from '../types';
 import { DetailRow } from './MetricCard/DetailRow';
 import { useState, useEffect } from 'react';
 import { Header } from './MetricCard/Header';
+import { HistoryChart } from './MetricCard/HistoryChart';
 
 interface IMetricCard {
 	title: string;
@@ -16,7 +17,7 @@ export const metricDetailsSort = (type: string) => (a: TMetricDetail, b: TMetric
 	(MetricCardConfig[type]?.[a.label]?.position ?? 0) - (MetricCardConfig[type]?.[b.label]?.position ?? 0)
 );
 export const metricDetailsFilter = (type: string, showExtended: boolean) => (detail: TMetricDetail) => (
-	!MetricCardConfig[type]?.[detail.label]?.hidden && (showExtended || !MetricCardConfig[type]?.[detail.label]?.extended)
+	!detail.label.startsWith('_') && !MetricCardConfig[type]?.[detail.label]?.hidden && (showExtended || !MetricCardConfig[type]?.[detail.label]?.extended)
 );
 
 const STORAGE_KEY = 'metricCard-extended';
@@ -60,8 +61,9 @@ const MetricCard = ({ title, type, index, details }: IMetricCard) => {
 	const newlyAddedDetails = details.filter(detail => !MetricCardConfig[type]?.[detail.label] && metricDetailsFilter(type, showExtended)(detail)).sort(metricDetailsSort(type));
 
 	return (
-		<div className="metric-card" onClick={() => setShowExtended(prev => !prev)}> {/* Add/remove this onClick={() => setShowExtended(prev => !prev)} */}
+		<div className="metric-card" onClick={() => setShowExtended(prev => !prev)}>
 			<Header title={title} type={type} details={details} />
+			{type === 'cpu' && <HistoryChart clientIndex={index} metricPath={`data.${type}.usedPercent`} showHeader={false} />}
 			<div className="metric-details">
 				{configuredDetails.map((detail) => (
 					<DetailRow key={detail.label} type={type} detail={detail} />

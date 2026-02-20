@@ -21,51 +21,42 @@ function Update-HardwareData {
         $cpuTemp = 0
         $cpuFanSpeed = 0
         try {
-            # Get CPU load and frequency from WMI (works on all localized Windows versions)
-            $processor = Get-CimInstance Win32_Processor -Property CurrentClockSpeed, LoadPercentage -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($processor) {
-                $cpuFreq = $processor.CurrentClockSpeed
-                $cpuLoad = if ($processor.LoadPercentage) { [double]$processor.LoadPercentage } else { 0 }
+            # Use WMI Performance Counter class - fastest method, language-independent
+            # Win32_PerfFormattedData_PerfOS_Processor provides real-time CPU usage
+            # This is much faster than Win32_Processor regular queries
+            $perfData = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction SilentlyContinue
+            if ($perfData -and $null -ne $perfData.PercentProcessorTime) {
+                $cpuLoad = [math]::Round($perfData.PercentProcessorTime, 1)
             }
             
-            # Try to get CPU temperature from WMI (may not work on most systems)
-            $tempProbe = Get-CimInstance Win32_TemperatureProbe -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq "OK" } | Select-Object -First 1
-            if ($tempProbe -and $tempProbe.CurrentReading) {
-                # CurrentReading is in tenths of degrees Kelvin, convert to Celsius
-                $cpuTemp = [math]::Round(($tempProbe.CurrentReading / 10) - 273.15, 1)
+            # Get CPU frequency from WMI only once every 10 updates (cache it)
+            # Frequency doesn't change that often, no need to query it every 4 seconds
+            if ($null -eq $Global:CachedCpuFreq -or $Global:CpuFreqUpdateCounter -ge 10) {
+                $processor = Get-CimInstance Win32_Processor -Property CurrentClockSpeed -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($processor -and $processor.CurrentClockSpeed) {
+                    $Global:CachedCpuFreq = $processor.CurrentClockSpeed
+                }
+                $Global:CpuFreqUpdateCounter = 0
+            } else {
+                $Global:CpuFreqUpdateCounter++
             }
+            $cpuFreq = if ($Global:CachedCpuFreq) { $Global:CachedCpuFreq } else { $Global:StaticInfo.cpu.clockSpeedMax / 1e6 }
             
-            # Try to get CPU fan speed from WMI (may not work on most systems)
-            $fan = Get-CimInstance Win32_Fan -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq "OK" } | Select-Object -First 1
-            if ($fan -and $fan.DesiredSpeed) {
-                # DesiredSpeed is in RPM, but we want percentage if possible
-                # Most systems don't provide this, so it will likely stay 0
-                $cpuFanSpeed = $fan.DesiredSpeed
-            }
+            # NOTE: Win32_TemperatureProbe and Win32_Fan are disabled because they cause 1+ second delays
+            # on most systems where they are not properly implemented. If you need temperature/fan data,
+            # consider using external tools like LibreHardwareMonitor or OpenHardwareMonitor.
+            # Leaving cpuTemp and cpuFanSpeed at 0
         }
         catch {
             Write-Log "ERROR reading CPU data: $_"
         }
         
-        $cpu = @{
-            name = $Global:StaticInfo.cpu.name
-            manufacturer = $Global:StaticInfo.cpu.manufacturer
-            processorId = $Global:StaticInfo.cpu.processorId
-            socketDesignation = $Global:StaticInfo.cpu.socketDesignation
-            architecture = $Global:StaticInfo.cpu.architecture
-            numberOfCores = $Global:StaticInfo.cpu.numberOfCores
-            numberOfLogicalProcessors = $Global:StaticInfo.cpu.numberOfLogicalProcessors
-            l2CacheSize = $Global:StaticInfo.cpu.l2CacheSize
-            l3CacheSize = $Global:StaticInfo.cpu.l3CacheSize
-            virtualizationEnabled = $Global:StaticInfo.cpu.virtualizationEnabled
-            stepping = $Global:StaticInfo.cpu.stepping
-            revision = $Global:StaticInfo.cpu.revision
-            clockSpeedMax = $Global:StaticInfo.cpu.maxClockSpeed * 1e6 # Convert MHz to Hz
-            clockSpeedCurrent = $cpuFreq * 1e6 # Convert MHz to Hz
-            usedPercent = $cpuLoad
-            temperature = $cpuTemp
-            fanSpeed = $cpuFanSpeed
-        }
+        # Update dynamic CPU fields in StaticInfo structure
+        $Global:StaticInfo.cpu.clockSpeedCurrent = $cpuFreq * 1e6  # Convert MHz to Hz
+        $Global:StaticInfo.cpu.usedPercent = $cpuLoad
+        $Global:StaticInfo.cpu.temperature = $cpuTemp
+        $Global:StaticInfo.cpu.fanSpeed = $cpuFanSpeed
+        
         $sectionTimes['CPU'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
         # RAM
@@ -84,14 +75,27 @@ function Update-HardwareData {
         $sectionStart = Get-Date
         $diskIO = @{}
         try {
-            # Use WMI performance class (language-independent)
-            Get-CimInstance Win32_PerfFormattedData_PerfDisk_LogicalDisk -ErrorAction SilentlyContinue | ForEach-Object {
-                if ($_.Name -match '^([A-Z]):$') {
-                    $letter = $matches[1]
-                    $diskIO[$letter] = @{
-                        readBps = $_.DiskReadBytesPersec
-                        writeBps = $_.DiskWriteBytesPersec
-                        busyPercent = [math]::Round($_.PercentDiskTime, 1)
+            # Use Get-Counter (much faster than WMI CIM)
+            $counterPaths = @(
+                '\LogicalDisk(*)\Disk Read Bytes/sec',
+                '\LogicalDisk(*)\Disk Write Bytes/sec',
+                '\LogicalDisk(*)\% Disk Time'
+            )
+            $counters = Get-Counter -Counter $counterPaths -ErrorAction SilentlyContinue
+            if ($counters) {
+                foreach ($sample in $counters.CounterSamples) {
+                    if ($sample.InstanceName -match '^([A-Z]):$') {
+                        $letter = $matches[1]
+                        if (-not $diskIO.ContainsKey($letter)) {
+                            $diskIO[$letter] = @{ readBps = 0; writeBps = 0; busyPercent = 0 }
+                        }
+                        if ($sample.Path -like '*Read Bytes/sec*') {
+                            $diskIO[$letter].readBps = $sample.CookedValue
+                        } elseif ($sample.Path -like '*Write Bytes/sec*') {
+                            $diskIO[$letter].writeBps = $sample.CookedValue
+                        } elseif ($sample.Path -like '*% Disk Time*') {
+                            $diskIO[$letter].busyPercent = [math]::Round($sample.CookedValue, 1)
+                        }
                     }
                 }
             }
@@ -102,124 +106,86 @@ function Update-HardwareData {
         $sectionTimes['DiskIO'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
         # Get dynamic disk data (status only - S.M.A.R.T. is updated separately)
+        # Cache disk status as it rarely changes - update only every 30 iterations (~2 mins)
         $sectionStart = Get-Date
         $diskDynamicData = @{}
         try {
-            # Get current status for each disk (lightweight query with specific properties)
-            Get-CimInstance Win32_DiskDrive -Property DeviceID, Status -ErrorAction SilentlyContinue | ForEach-Object {
-                if ($_.DeviceID -match 'PHYSICALDRIVE(\d+)') {
-                    $diskIdx = [int]$matches[1]
-                    $diskDynamicData[$_.DeviceID] = @{
-                        status = if ($_.Status) { $_.Status } else { "Unknown" }
-                        diskIndex = $diskIdx
+            if ($null -eq $Global:CachedDiskStatus -or $Global:DiskStatusUpdateCounter -ge 30) {
+                $Global:CachedDiskStatus = @{}
+                # Get current status for each disk (lightweight query with specific properties)
+                Get-CimInstance Win32_DiskDrive -Property DeviceID, Status -ErrorAction SilentlyContinue | ForEach-Object {
+                    if ($_.DeviceID -match 'PHYSICALDRIVE(\d+)') {
+                        $diskIdx = [int]$matches[1]
+                        $Global:CachedDiskStatus[$_.DeviceID] = @{
+                            status = if ($_.Status) { $_.Status } else { "Unknown" }
+                            diskIndex = $diskIdx
+                        }
                     }
                 }
+                $Global:DiskStatusUpdateCounter = 0
+            } else {
+                $Global:DiskStatusUpdateCounter++
             }
+            $diskDynamicData = $Global:CachedDiskStatus
         }
         catch {
             Write-Log "Error getting disk status: $_"
         }
         $sectionTimes['DiskStatus'] = ((Get-Date) - $sectionStart).TotalMilliseconds
         
-        # Mapping logical disks to physical
+        # Mapping logical disks to physical (still needed for status updates)
         $sectionStart = Get-Date
-        $logicalToPhysical = @{}
-        try {
-            Get-CimInstance Win32_LogicalDiskToPartition | ForEach-Object {
-                $partitionID = $_.Antecedent.DeviceID
-                $logicalID = $_.Dependent.DeviceID
-                
-                # Extract disk letter (from "C:" take "C")
-                if ($logicalID -match '^([A-Z]):$') {
-                    $driveLetter = $matches[1]
-                    
-                    # Extract disk number from partition (from "Disk #0, Partition #2" take "0")
-                    if ($partitionID -match 'Disk #(\d+)') {
-                        $diskNumber = $matches[1]
-                        $physicalDiskID = "\\.\PHYSICALDRIVE$diskNumber"
-                        $logicalToPhysical[$driveLetter] = $physicalDiskID
-                    }
-                }
-            }
-        }
-        catch {
-            Write-Log "Error mapping logical to physical disks: $_"
-        }
+        # This is now mostly cached in StaticInfo, but we keep minimal mapping for status lookup
         $sectionTimes['DiskMapping'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
-        # Add disks with I/O statistics and physical information
+        # Update dynamic disk data by modifying existing structures in StaticInfo
         $sectionStart = Get-Date
-        $disks = @()
+        
+        # Get current disk space from PSDrive
+        $psDriveData = @{}
         Get-PSDrive -PSProvider FileSystem | Where-Object {$null -ne $_.Free} | ForEach-Object {
-            $disk = @{
-                name = $_.Name
-                description = $_.Description
-                total = ($_.Used + $_.Free)
+            $psDriveData[$_.Name] = @{
                 used = $_.Used
                 free = $_.Free
-                usedPercent = [math]::Round(($_.Used / ($_.Used + $_.Free)) * 100, 2)
+                total = $_.Used + $_.Free
+            }
+        }
+        
+        # Update each disk in StaticInfo with dynamic values
+        foreach ($disk in $Global:StaticInfo.disks) {
+            # Update disk space if available
+            if ($psDriveData.ContainsKey($disk.name)) {
+                $disk.used = $psDriveData[$disk.name].used
+                $disk.free = $psDriveData[$disk.name].free
+                $disk.total = $psDriveData[$disk.name].total
+                $disk.usedPercent = [math]::Round(($disk.used / $disk.total) * 100, 2)
             }
             
-            # Add I/O data if exists
-            if ($diskIO.ContainsKey($_.Name)) {
-                $disk.readBps = $diskIO[$_.Name].readBps
-                $disk.writeBps = $diskIO[$_.Name].writeBps
-                $disk.busyPercent = $diskIO[$_.Name].busyPercent
+            # Update I/O data
+            if ($diskIO.ContainsKey($disk.name)) {
+                $disk.readBps = $diskIO[$disk.name].readBps
+                $disk.writeBps = $diskIO[$disk.name].writeBps
+                $disk.busyPercent = $diskIO[$disk.name].busyPercent
             } else {
                 $disk.readBps = 0
                 $disk.writeBps = 0
                 $disk.busyPercent = 0
             }
             
-            # Add physical information about disk
-            if ($logicalToPhysical.ContainsKey($_.Name) -and $Global:StaticInfo.disk.ContainsKey($logicalToPhysical[$_.Name])) {
-                $physInfo = $Global:StaticInfo.disk[$logicalToPhysical[$_.Name]]
-                $disk.model = $physInfo.model
-                $disk.mediaType = $physInfo.mediaType
-                $disk.interfaceType = $physInfo.interfaceType
-                $disk.physicalSize = $physInfo.size
-                $disk.serialNumber = $physInfo.serialNumber
-                $disk.firmwareRevision = $physInfo.firmwareRevision
-                $disk.partitions = $physInfo.partitions
-                $disk.capabilityDescriptions = $physInfo.capabilityDescriptions
-                
-                # Add current status from dynamic data
-                if ($diskDynamicData.ContainsKey($logicalToPhysical[$_.Name])) {
-                    $disk.status = $diskDynamicData[$logicalToPhysical[$_.Name]].status
-                    $diskIdx = $diskDynamicData[$logicalToPhysical[$_.Name]].diskIndex
-                } else {
-                    $disk.status = "Unknown"
-                    $diskIdx = if ($physInfo.ContainsKey('diskIndex')) { $physInfo.diskIndex } else { -1 }
-                }
-                
-                # Add S.M.A.R.T. data from global cache
-                if ($diskIdx -ge 0 -and $Global:SmartData.ContainsKey($diskIdx)) {
-                    $smart = $Global:SmartData[$diskIdx]
-                    $disk.temperature = if ($smart.ContainsKey('temperature')) { $smart.temperature } else { 0 }
-                    $disk.predictFailure = if ($smart.ContainsKey('predictFailure')) { $smart.predictFailure } else { $false }
-                    $disk.healthStatus = if ($smart.ContainsKey('reason')) { $smart.reason } else { "Unknown" }
-                } else {
-                    $disk.temperature = 0
-                    $disk.predictFailure = $false
-                    $disk.healthStatus = "Unknown"
-                }
-            } else {
-                $disk.model = "Unknown"
-                $disk.mediaType = "Unknown"
-                $disk.interfaceType = "Unknown"
-                $disk.physicalSize = 0
-                $disk.serialNumber = "Unknown"
-                $disk.firmwareRevision = "Unknown"
-                $disk.partitions = 0
-                $disk.status = "Unknown"
-                $disk.capabilityDescriptions = "Unknown"
-                $disk.temperature = 0
-                $disk.predictFailure = $false
-                $disk.healthStatus = "Unknown"
+            # Update status from cached data
+            if ($disk.ContainsKey('_physicalDiskID') -and $diskDynamicData.ContainsKey($disk._physicalDiskID)) {
+                $disk.status = $diskDynamicData[$disk._physicalDiskID].status
             }
             
-            $disks += $disk
+            # Update S.M.A.R.T. data from global cache
+            if ($disk.ContainsKey('_diskIndex') -and $disk._diskIndex -ge 0 -and $Global:SmartData.ContainsKey($disk._diskIndex)) {
+                $smart = $Global:SmartData[$disk._diskIndex]
+                $disk.temperature = if ($smart.ContainsKey('temperature')) { $smart.temperature } else { 0 }
+                $disk.predictFailure = if ($smart.ContainsKey('predictFailure')) { $smart.predictFailure } else { $false }
+                $disk.healthStatus = if ($smart.ContainsKey('reason')) { $smart.reason } else { "Unknown" }
+            }
         }
+        
         $sectionTimes['Disks'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
         # GPU - get dynamic data
@@ -323,12 +289,23 @@ function Update-HardwareData {
             # Get network performance counters for bandwidth usage
             $netCounters = @{}
             try {
-                # Use WMI performance class (language-independent)
-                Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction SilentlyContinue | ForEach-Object {
-                    $adapterName = $_.Name
-                    $netCounters[$adapterName] = @{
-                        bytesSentPerSec = $_.BytesSentPersec
-                        bytesReceivedPerSec = $_.BytesReceivedPersec
+                # Use Get-Counter (much faster than WMI CIM)
+                $counterPaths = @(
+                    '\Network Interface(*)\Bytes Sent/sec',
+                    '\Network Interface(*)\Bytes Received/sec'
+                )
+                $counters = Get-Counter -Counter $counterPaths -ErrorAction SilentlyContinue
+                if ($counters) {
+                    foreach ($sample in $counters.CounterSamples) {
+                        $adapterName = $sample.InstanceName
+                        if (-not $netCounters.ContainsKey($adapterName)) {
+                            $netCounters[$adapterName] = @{ bytesSentPerSec = 0; bytesReceivedPerSec = 0 }
+                        }
+                        if ($sample.Path -like '*Bytes Sent/sec*') {
+                            $netCounters[$adapterName].bytesSentPerSec = $sample.CookedValue
+                        } elseif ($sample.Path -like '*Bytes Received/sec*') {
+                            $netCounters[$adapterName].bytesReceivedPerSec = $sample.CookedValue
+                        }
                     }
                 }
             }
@@ -379,9 +356,9 @@ function Update-HardwareData {
         $sectionStart = Get-Date
         $Global:CachedData = @{
             data = @{
-                cpu = $cpu
+                cpu = $Global:StaticInfo.cpu
                 ram = $ram
-                disk = $disks
+                disk = $Global:StaticInfo.disks
                 gpu = $gpus
                 network = $networks
             }
@@ -395,7 +372,7 @@ function Update-HardwareData {
         
         # Log slow updates with detailed timing
         $duration = ((Get-Date) - $startTime).TotalMilliseconds
-        if ($duration -gt 500) {
+        if ($duration -gt 1000) {
             $timingDetails = ($sectionTimes.GetEnumerator() | ForEach-Object { "$($_.Key)=$([math]::Round($_.Value,1))ms" }) -join ', '
             Write-Log "WARNING: Update-HardwareData took ${duration}ms [$timingDetails]"
         }

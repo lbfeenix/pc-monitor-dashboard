@@ -2,15 +2,10 @@
 
 ## 🚀 High Priority
 
-- [ ] Hold historical data and display in charts (use a library like Chart.js or Recharts)
-- [ ] Possibility run server on Linux PC
-
 ## 📊 Features
 
-- [ ] Google Calendar integration
-- [ ] Weather integration (Open-Meteo API)
-- [ ] Email/notification alerts
-- [ ] Export data to CSV/JSON
+- [ ] Possibility run server on Linux PC and independent on Windows or language version
+- [ ] GPU monitoring setup for AMD cards
 
 ## 🐛 Bugs
 
@@ -18,7 +13,6 @@
 
 ## 🔧 Improvements
 
-- [ ] Optimize data update performance
 - [ ] Add unit tests for hardware modules (hardware-static.ps1, hardware-smart.ps1, hardware-dynamic.ps1)
 - [ ] Improve error handling in Monitor.tsx
 - [ ] Add retry logic with exponential backoff when error occured
@@ -27,16 +21,21 @@
 
 - [ ] Add video tutorial
 - [ ] Create troubleshooting FAQ
-- [ ] Document GPU monitoring setup for AMD cards
 
 ## 💡 Ideas
 
+- [ ] Google Calendar integration
+- [ ] Weather integration (Open-Meteo API)
+- [ ] Email/notification alerts
+- [ ] Export data to CSV/JSON
 - [ ] Docker container for easier deployment
 - [ ] REST API rate limiting implementation
 - [ ] Add system alerts/thresholds
 
 ## ✅ Completed
 
+- [x] Hold historical data and display in charts (use a library like Chart.js or Recharts)
+- [x] Optimize data update performance
 - [x] Add all new data into config and translations
 - [x] Add network statistics to hardware monitoring
 - [x] Define and tooltip percentual values in metric header

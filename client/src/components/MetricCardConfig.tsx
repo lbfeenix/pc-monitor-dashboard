@@ -88,11 +88,13 @@ export const MetricCardConfig: TMetricCardConfig = {
 		temperature: {
 			transform: numberToTemperature,
 			position: 16,
+			extended: true,
 			zeroMark: true
 		},
 		fanSpeed: {
 			transform: numberToPercent,
 			position: 17,
+			extended: true,
 			zeroMark: true
 		}
 	},

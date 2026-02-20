@@ -80,3 +80,21 @@ export type TMetricDetail = {
 };
 
 export type TMetricCardPrimary = Record<string, string[]>;
+
+/**
+ * Single point in historical data with timestamp
+ */
+export type THistoryDataPoint = {
+	timestamp: number;
+	data: TMonitorData;
+};
+
+/**
+ * Context value for HistoryContext
+ */
+export type THistoryContextValue = {
+	addDataPoint: (clientIndex: number, data: TMonitorData) => void;
+	getHistory: (clientIndex: number, maxPoints?: number) => THistoryDataPoint[];
+	clearHistory: (clientIndex: number) => void;
+	clearAllHistory: () => void;
+};

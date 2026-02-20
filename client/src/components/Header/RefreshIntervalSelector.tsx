@@ -10,13 +10,18 @@ const RefreshIntervalSelector = ({ interval, onChange }: IRefreshIntervalSelecto
 	const { t } = useTranslation();
 	const Intervals = [1, 2, 3, 5, 8, 10, 15, 20, 30].map(value => ({ value: value, label: `${value} ${t('units.second')}` }));
 
+	const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+		const newInterval = Number(e.target.value);
+		onChange(newInterval);
+	};
+
 	return (
 		<Tippy content={t('settings.toggleRefreshInterval')}>
 			<div style={{ display: 'inline-block' }}>
 				{/* <label htmlFor="refresh-interval" style={{ marginRight: '8px' }}>
 					{t('settings.updateIntervalSeconds')}:
 				</label> */}
-				<select id="refresh-interval" value={interval} onChange={(e) => onChange(Number(e.target.value))}>
+				<select id="refresh-interval" value={interval} onChange={handleChange}>
 					{Intervals.map(({ value, label }) => (
 						<option key={value} value={value}>
 							{label}

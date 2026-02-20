@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTranslation } from 'react-i18next';
 import { useConfig } from '../context/useConfig';
+import { useHistory } from '../context/useHistory';
 import { SystemCard } from './SystemCard';
 import type { TConfigDataClient, TMonitorData } from '../types.ts';
 import './Monitor.css';
@@ -12,10 +13,12 @@ import './Monitor.css';
 const Monitor = () => {
 	const { t } = useTranslation();
 	const { data: config, error: errorConfig, loading: loadingConfig, updateIntervalSeconds } = useConfig();
+	const { addDataPoint } = useHistory();
 	const [clients, setClients] = useState<TConfigDataClient[]>();
 	const [data, setData] = useState<TMonitorData[]>();
 	const [loadings, setLoadings] = useState<boolean[]>();
 	const [errors, setErrors] = useState<(string | boolean)[]>();
+	const prevIntervalRef = useRef<number | undefined>(undefined);
 
 	// Extract clients from config when it loads
 	useEffect(() => {
@@ -56,6 +59,9 @@ const Monitor = () => {
 				newData[index] = result;
 				return newData;
 			});
+			
+			// Add data point to history for charting
+			addDataPoint(index, result);
 		} catch (err) {
 			setErrors(prev => {
 				const newError = [...(prev || [])];
@@ -84,6 +90,14 @@ const Monitor = () => {
 			});
 		}, updateIntervalSeconds * 1000);
 
+		// Send interval to servers only when it actually changes (not on initial mount)
+		if (prevIntervalRef.current !== undefined && prevIntervalRef.current !== updateIntervalSeconds) {
+			clients.forEach((client, index) => {
+				postRefreshInterval({ ...client, index, interval: updateIntervalSeconds });
+			});
+		}
+		prevIntervalRef.current = updateIntervalSeconds;
+
 		return () => clearInterval(interval);
 	}, [clients, updateIntervalSeconds]);
 
@@ -111,15 +125,6 @@ const Monitor = () => {
 			});
 		}
 	};
-
-	// Send interval to servers when it changes
-	useEffect(() => {
-		if (!clients) return;
-
-		clients.forEach((client, index) => {
-			postRefreshInterval({ ...client, index, interval: updateIntervalSeconds });
-		});
-	}, [updateIntervalSeconds, clients]);
 
 	return (
 		<div className="monitor">

@@ -12,6 +12,11 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 	const [loading, setLoading] = useState<boolean>(true);
 	const [error, setError] = useState<string | null>(null);
 
+	const checkBeforeLoadConfigSetUpdateIntervalSeconds = (interval: number) => {
+		if (interval === updateIntervalSeconds) return; // No change
+		setUpdateIntervalSeconds(interval);
+	};
+
 	// Load config and interval on mount
 	useEffect(() => {
 		const loadConfig = async () => {
@@ -19,9 +24,6 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 			setError(null);
 
 			try {
-				// Check localStorage first
-				const savedInterval = localStorage.getItem('updateIntervalSeconds');
-				
 				// Load config.json
 				const response = await fetch('/config.json');
 				if (!response.ok) {
@@ -30,11 +32,13 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 				const configData = await response.json();
 				setData(configData);
 
+				// Check localStorage first
 				// Set interval: localStorage > config.json > default (2)
+				const savedInterval = localStorage.getItem('updateIntervalSeconds');
 				if (savedInterval) {
-					setUpdateIntervalSeconds(Number(savedInterval));
+					checkBeforeLoadConfigSetUpdateIntervalSeconds(Number(savedInterval) || 2);
 				} else {
-					setUpdateIntervalSeconds(configData.updateIntervalSeconds || 2);
+					checkBeforeLoadConfigSetUpdateIntervalSeconds(configData.updateIntervalSeconds || 2);
 				}
 			} catch (err) {
 				console.error('Failed to load config:', err);
@@ -43,7 +47,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 				// Try to use saved interval even if config fails
 				const savedInterval = localStorage.getItem('updateIntervalSeconds');
 				if (savedInterval) {
-					setUpdateIntervalSeconds(Number(savedInterval));
+					checkBeforeLoadConfigSetUpdateIntervalSeconds(Number(savedInterval) || 2);
 				}
 			} finally {
 				setLoading(false);
@@ -54,6 +58,7 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 	}, []);
 
 	const handleIntervalChange = (interval: number) => {
+		if (interval === updateIntervalSeconds) return; // No change
 		setUpdateIntervalSeconds(interval);
 		localStorage.setItem('updateIntervalSeconds', interval.toString());
 	};

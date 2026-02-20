@@ -1,0 +1,72 @@
+.history-chart {
+	background: var(--card-bg, #fff);
+	border-radius: 8px;
+	padding: 8px 16px;
+	margin: 8px 0px;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.history-chart-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.history-chart-header h3 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--text-color, #333);
+}
+
+.history-chart-header .current-value {
+	font-size: 20px;
+	font-weight: 700;
+	color: var(--color-primary, #4285f4);
+}
+
+.history-chart-body {
+	position: relative;
+	width: 100%;
+	background: var(--chart-bg, #fafafa);
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.history-chart-body .no-data {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--text-muted, #999);
+	font-style: italic;
+}
+
+.history-chart-footer {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 8px;
+	font-size: 12px;
+	color: var(--text-muted, #666);
+}
+
+.history-chart-footer .min-value,
+.history-chart-footer .max-value {
+	font-weight: 500;
+}
+
+.history-chart-footer .data-points {
+	opacity: 0.7;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+	.history-chart {
+		--card-bg: #1e1e1e;
+		--chart-bg: #2d2d2d;
+		--text-color: #e0e0e0;
+		--text-muted: #999;
+		--color-primary: #4285f4;
+	}
+}
