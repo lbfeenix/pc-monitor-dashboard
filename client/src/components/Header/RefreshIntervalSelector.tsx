@@ -19,7 +19,7 @@ const RefreshIntervalSelector = ({ interval, onChange }: IRefreshIntervalSelecto
 		<Tippy content={t('settings.toggleRefreshInterval')}>
 			<div style={{ display: 'inline-block' }}>
 				{/* <label htmlFor="refresh-interval" style={{ marginRight: '8px' }}>
-					{t('settings.updateIntervalSeconds')}:
+					{t('settings.intervalSecondsDynamic')}:
 				</label> */}
 				<select id="refresh-interval" value={interval} onChange={handleChange}>
 					{Intervals.map(({ value, label }) => (

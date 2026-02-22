@@ -5,9 +5,52 @@
 function Write-Log($msg) {
     try {
         "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $msg" | Out-File $Global:logFile -Append -Encoding UTF8
+
+        $Global:LogEntriesSinceTrimCheck++
+        if (
+            $Global:maxLogEntries -gt 0 -and
+            $Global:logTrimBatchSize -gt 0 -and
+            $Global:LogEntriesSinceTrimCheck -ge $Global:logTrimBatchSize
+        ) {
+            $Global:LogEntriesSinceTrimCheck = 0
+            Trim-LogFile -BatchMode
+        }
     }
     catch {
         Write-Host "Logging failed: $_"
+    }
+}
+
+function Trim-LogFile {
+    param(
+        [switch]$BatchMode
+    )
+
+    try {
+        if (
+            -not (Test-Path $Global:logFile) -or
+            $Global:maxLogEntries -lt 1
+        ) {
+            return
+        }
+
+        $allLines = Get-Content $Global:logFile
+        if ($allLines.Count -le $Global:maxLogEntries) {
+            return
+        }
+
+        if ($BatchMode) {
+            $skipCount = [Math]::Min($Global:logTrimBatchSize, $allLines.Count)
+        }
+        else {
+            $linesToKeep = [Math]::Min($Global:maxLogEntries, $allLines.Count)
+            $skipCount = $allLines.Count - $linesToKeep
+        }
+
+        $allLines | Select-Object -Skip $skipCount | Set-Content $Global:logFile -Encoding UTF8
+    }
+    catch {
+        Write-Host "Log trim failed: $_"
     }
 }
 
@@ -65,9 +108,21 @@ function Load-Config {
         $Global:authToken = Get-ConfigValue $newConfig "authToken" $Global:authToken
         $Global:enableCORS = Get-ConfigValue $newConfig "enableCORS" $Global:enableCORS
         $Global:allowedOrigin = Get-ConfigValue $newConfig "allowedOrigin" $Global:allowedOrigin
-        $Global:updateIntervalSeconds = Get-ConfigValue $newConfig "updateIntervalSeconds" $Global:updateIntervalSeconds
-        $Global:updateStaticIntervalSeconds = Get-ConfigValue $newConfig "updateStaticIntervalSeconds" $Global:updateStaticIntervalSeconds
-        $Global:updateConfigIntervalSeconds = Get-ConfigValue $newConfig "updateConfigIntervalSeconds" $Global:updateConfigIntervalSeconds
+        $Global:intervalSecondsDynamic = Get-ConfigValue $newConfig "intervalSecondsDynamic" $Global:intervalSecondsDynamic
+        $Global:intervalSecondsStatic = Get-ConfigValue $newConfig "intervalSecondsStatic" $Global:intervalSecondsStatic
+        $Global:intervalSecondsConfig = Get-ConfigValue $newConfig "intervalSecondsConfig" $Global:intervalSecondsConfig
+        $Global:maxLogEntries = [int](Get-ConfigValue $newConfig "maxLogEntries" $Global:maxLogEntries)
+        $Global:logTrimBatchSize = [int](Get-ConfigValue $newConfig "logTrimBatchSize" $Global:logTrimBatchSize)
+
+        if ($Global:maxLogEntries -lt 1) {
+            $Global:maxLogEntries = 500
+        }
+        if ($Global:logTrimBatchSize -lt 1) {
+            $Global:logTrimBatchSize = 100
+        }
+        if ($Global:logTrimBatchSize -gt $Global:maxLogEntries) {
+            $Global:logTrimBatchSize = $Global:maxLogEntries
+        }
         
         # logFile - if relative path, join with script folder
         $logFileValue = Get-ConfigValue $newConfig "logFile" $Global:logFile
@@ -104,9 +159,11 @@ function Save-Config {
             authToken = $Global:authToken
             enableCORS = $Global:enableCORS
             allowedOrigin = $Global:allowedOrigin
-            updateIntervalSeconds = $Global:updateIntervalSeconds
-            updateStaticIntervalSeconds = $Global:updateStaticIntervalSeconds
-            updateConfigIntervalSeconds = $Global:updateConfigIntervalSeconds
+            intervalSecondsDynamic = $Global:intervalSecondsDynamic
+            intervalSecondsStatic = $Global:intervalSecondsStatic
+            intervalSecondsConfig = $Global:intervalSecondsConfig
+            maxLogEntries = $Global:maxLogEntries
+            logTrimBatchSize = $Global:logTrimBatchSize
             logFile = $logFileToSave
         }
         

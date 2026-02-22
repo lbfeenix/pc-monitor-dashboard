@@ -8,6 +8,7 @@ This project uses **react-i18next** for multi-language support.
 
 - 🇨🇿 **Čeština** (cs)
 - 🇬🇧 **English** (en)
+- DE **Deutsch** (de)
 
 ## 📁 File Structure
 
@@ -17,8 +18,9 @@ src/
 │   ├── config.ts          # i18next configuration
 │   └── locales/
 │       ├── cs.json        # Czech translations
-│       └── en.json        # English translations
-└── components/
+│       ├── en.json        # English translations
+│       └── de.json        # Deutsch translations
+└── components/Header/
     └── LanguageSwitcher.tsx  # Language switcher
 ```
 

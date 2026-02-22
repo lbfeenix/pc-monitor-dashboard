@@ -20,7 +20,31 @@ export type TMonitorData = {
 	data: TMonitorDataData;
 	osCaption: string;
 	hostname: string;
-	timestamp: string;
+	timestampData: string;
+	timestampServer: string;
+};
+
+export type TEndpointObject = Record<string, unknown>;
+
+export type TStaticMonitorData = {
+	cpu?: TEndpointObject;
+	ram?: TEndpointObject;
+	gpu?: TEndpointObject[];
+	network?: TEndpointObject[];
+	disks?: TEndpointObject[];
+	osCaption?: string;
+	hostname?: string;
+};
+
+export type TDynamicMonitorData = {
+	cpu?: TEndpointObject;
+	ram?: TEndpointObject;
+	disk?: TEndpointObject[];
+	gpu?: TEndpointObject[];
+	network?: TEndpointObject[];
+	diagnostics?: TEndpointObject;
+	timestampData?: string;
+	timestampServer?: string;
 };
 
 /**
@@ -37,18 +61,19 @@ export type TConfigDataClient = {
  */
 export type TConfigData = {
 	clients: TConfigDataClient[];
-	updateIntervalSeconds?: number;
+	intervalSecondsDynamic?: number;
+	intervalSecondsStatic?: number;
 };
 
 /**
  * Context value for ConfigContext
  */
 export type TConfigContextValue = {
-	updateIntervalSeconds: number;
-	setUpdateIntervalSeconds: (interval: number) => void;
+	intervalSecondsDynamic: number;
+	setIntervalSecondsDynamic: (interval: number) => void;
 	data: TConfigData | null;
 	loading: boolean;
-	error: string | null;
+	error: string | boolean;
 };
 
 export type TTransformFunctionParams = { value: string | number | boolean | null | unknown };
@@ -85,7 +110,8 @@ export type TMetricCardPrimary = Record<string, string[]>;
  * Single point in historical data with timestamp
  */
 export type THistoryDataPoint = {
-	timestamp: number;
+	timestampData: number;
+	timestampServer: number;
 	data: TMonitorData;
 };
 
@@ -97,4 +123,28 @@ export type THistoryContextValue = {
 	getHistory: (clientIndex: number, maxPoints?: number) => THistoryDataPoint[];
 	clearHistory: (clientIndex: number) => void;
 	clearAllHistory: () => void;
+};
+
+/**
+ * Single diagnostics snapshot from /status endpoint
+ */
+export type TDiagnosticsDataPoint = {
+	timestampData: number;
+	timestampServer: number;
+	data: TEndpointObject;
+};
+
+/**
+ * Context value for DiagnosticsContext
+ */
+export type TDiagnosticsContextValue = {
+	addDiagnosticsPoint: (
+		clientIndex: number,
+		diagnostics: TEndpointObject,
+		timestampData?: string,
+		timestampServer?: string,
+	) => void;
+	getDiagnosticsHistory: (clientIndex: number, maxPoints?: number) => TDiagnosticsDataPoint[];
+	clearDiagnosticsHistory: (clientIndex: number) => void;
+	clearAllDiagnosticsHistory: () => void;
 };

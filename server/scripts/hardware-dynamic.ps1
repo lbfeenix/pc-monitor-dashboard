@@ -352,6 +352,74 @@ function Update-HardwareData {
         }
         $sectionTimes['Network'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
+        # Build dynamic-only cache for /status endpoint
+        $sectionStart = Get-Date
+
+        $diskDynamic = @()
+        foreach ($disk in $Global:StaticInfo.disks) {
+            $diskDynamic += @{
+                name = $disk.name
+                used = $disk.used
+                free = $disk.free
+                total = $disk.total
+                usedPercent = $disk.usedPercent
+                readBps = $disk.readBps
+                writeBps = $disk.writeBps
+                busyPercent = $disk.busyPercent
+                temperature = $disk.temperature
+                status = $disk.status
+                predictFailure = $disk.predictFailure
+                healthStatus = $disk.healthStatus
+            }
+        }
+
+        $gpuDynamic = @()
+        foreach ($gpu in $gpus) {
+            $gpuDynamic += @{
+                usedPercent = $gpu.usedPercent
+                memoryUsed = $gpu.memoryUsed
+                memoryUsedPercent = $gpu.memoryUsedPercent
+                temperature = $gpu.temperature
+                powerDraw = $gpu.powerDraw
+                fanSpeed = $gpu.fanSpeed
+                clockSpeed = $gpu.clockSpeed
+                memoryClockSpeed = $gpu.memoryClockSpeed
+                status = $gpu.status
+                currentRefreshRate = $gpu.currentRefreshRate
+                currentHorizontalResolution = $gpu.currentHorizontalResolution
+                currentVerticalResolution = $gpu.currentVerticalResolution
+            }
+        }
+
+        $networkDynamic = @()
+        foreach ($network in $networks) {
+            $networkDynamic += @{
+                bytesSentPerSec = $network.bytesSentPerSec
+                bytesReceivedPerSec = $network.bytesReceivedPerSec
+                totalBytesPerSec = $network.totalBytesPerSec
+                usedPercent = $network.usedPercent
+            }
+        }
+
+        $Global:DynamicData = @{
+            cpu = @{
+                clockSpeedCurrent = $Global:StaticInfo.cpu.clockSpeedCurrent
+                usedPercent = $Global:StaticInfo.cpu.usedPercent
+                temperature = $Global:StaticInfo.cpu.temperature
+                fanSpeed = $Global:StaticInfo.cpu.fanSpeed
+            }
+            ram = @{
+                used = $ram.used
+                free = $ram.free
+                usedPercent = $ram.usedPercent
+            }
+            disk = $diskDynamic
+            gpu = $gpuDynamic
+            network = $networkDynamic
+            timestampData = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+        }
+        $sectionTimes['BuildDynamicCache'] = ((Get-Date) - $sectionStart).TotalMilliseconds
+
         # Build final cache
         $sectionStart = Get-Date
         $Global:CachedData = @{
@@ -364,7 +432,7 @@ function Update-HardwareData {
             }
             osCaption = $Global:StaticInfo.osCaption
             hostname = $Global:StaticInfo.hostname
-            timestamp = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+            timestampData = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
         }
         $sectionTimes['BuildCache'] = ((Get-Date) - $sectionStart).TotalMilliseconds
 
@@ -372,6 +440,15 @@ function Update-HardwareData {
         
         # Log slow updates with detailed timing
         $duration = ((Get-Date) - $startTime).TotalMilliseconds
+
+        # Include existing timing diagnostics in dynamic payload (no extra HW queries)
+        if ($null -ne $Global:DynamicData) {
+            $Global:DynamicData.diagnostics = @{
+                collectionDurationMs = $duration
+                sectionTimesMs = $sectionTimes
+            }
+        }
+
         if ($duration -gt 1000) {
             $timingDetails = ($sectionTimes.GetEnumerator() | ForEach-Object { "$($_.Key)=$([math]::Round($_.Value,1))ms" }) -join ', '
             Write-Log "WARNING: Update-HardwareData took ${duration}ms [$timingDetails]"

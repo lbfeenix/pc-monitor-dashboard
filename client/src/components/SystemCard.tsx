@@ -1,17 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { MetricCard } from './MetricCard';
-import { StatusBadge, type StatusType } from './StatusBadge';
+import { StatusContainer } from './StatusContainer.tsx';
 import type { TMetricDetail, TMonitorDataData } from '../types.ts';
 import './SystemCard.css';
 
 interface ISystemCard {
+	clientIndex: number;
 	hostname: string;
 	osCaption: string;
-	timestamp: string;
+	timestampData: string;
+	timestampServer: string;
 	data: TMonitorDataData;
-	isLoading: boolean;
+	loading: boolean;
 	error?: string | boolean;
-	updateIntervalSeconds: number;
+	intervalSecondsDynamic: number;
 }
 
 /**
@@ -33,29 +35,17 @@ const metricCardSort = (a: unknown[], b: unknown[]) => metricCardSortArr.indexOf
  * including status, metrics, and detailed information
  */
 const SystemCard = ({ 
+	clientIndex,
 	hostname, 
 	osCaption, 
-	timestamp, 
+	timestampData, 
+	timestampServer, 
 	data, 
-	isLoading, 
-	error,
-	updateIntervalSeconds 
+	loading, 
+	error, 
+	intervalSecondsDynamic 
 }: ISystemCard) => {
 	const { t } = useTranslation();
-
-	// Calculate status
-	const isOnline = !error;
-	const timeSinceUpdate = new Date().getTime() - new Date(timestamp).getTime();
-	const isStale = timeSinceUpdate > updateIntervalSeconds * 2000;
-	
-	let status: StatusType = 'online';
-	if (isLoading) {
-		status = 'loading';
-	} else if (!isOnline) {
-		status = 'offline';
-	} else if (isStale) {
-		status = 'stale';
-	}
 
 	return (
 		<div className="system-card">
@@ -65,16 +55,11 @@ const SystemCard = ({
 					<h2 className="system-hostname"><i className="fa-solid fa-computer"></i> {hostname}</h2>
 					<p className="system-os">{osCaption}</p>
 				</div>
-				<div className="system-status-container">
-					<StatusBadge status={status} />
-					<p className="system-timestamp">
-						{t('config.timestamp')}: {new Date(timestamp).toLocaleString()}
-					</p>
-				</div>
+				<StatusContainer clientIndex={clientIndex} error={error} loading={loading} timestampData={timestampData} timestampServer={timestampServer} intervalSecondsDynamic={intervalSecondsDynamic} />
 			</div>
 
 			{/* Error Display */}
-			{error && (
+			{!!error && (
 				<div className="system-error">
 					<i className="fa-solid fa-triangle-exclamation"></i> {t('app.error')}: {error}
 				</div>

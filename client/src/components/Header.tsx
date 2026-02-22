@@ -8,7 +8,7 @@ import { UnitsSwitcher } from './Header/UnitsSwitcher'
 
 const Header = () => {
   const { t } = useTranslation()
-  const { updateIntervalSeconds, setUpdateIntervalSeconds } = useConfig()
+  const { intervalSecondsDynamic, setIntervalSecondsDynamic } = useConfig()
 
   return (
 	<header className="header">
@@ -16,8 +16,8 @@ const Header = () => {
 			<h1 className="header-title"><i className="fa-solid fa-computer"></i> {t('app.title')}</h1>
 			<div className="header-controls">
 			<RefreshIntervalSelector 
-				interval={updateIntervalSeconds} 
-				onChange={setUpdateIntervalSeconds}
+				interval={intervalSecondsDynamic} 
+				onChange={setIntervalSecondsDynamic}
 			/>
 			<UnitsSwitcher />
 			<ThemeSwitcher />

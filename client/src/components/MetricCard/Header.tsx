@@ -3,7 +3,6 @@ import { MetricCardConfig, MetricCardPrimary } from '../MetricCardConfig';
 import { TMetricDetail } from '../../types';
 import { getColorClass } from '../../helpers/getColorClass';
 import Tippy from '@tippyjs/react';
-import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface IHeader {

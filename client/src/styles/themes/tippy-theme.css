@@ -1,0 +1,47 @@
+/* Tippy tooltip theme: dark in light mode, inverse in dark mode */
+:root[data-theme="light"] .tippy-box,
+:root:not([data-theme]) .tippy-box {
+  background-color: var(--tooltip-bg);
+  color: var(--tooltip-text);
+}
+
+:root[data-theme="light"] .tippy-box[data-placement^='top'] > .tippy-arrow::before,
+:root:not([data-theme]) .tippy-box[data-placement^='top'] > .tippy-arrow::before {
+  border-top-color: var(--tooltip-bg);
+}
+
+:root[data-theme="light"] .tippy-box[data-placement^='bottom'] > .tippy-arrow::before,
+:root:not([data-theme]) .tippy-box[data-placement^='bottom'] > .tippy-arrow::before {
+  border-bottom-color: var(--tooltip-bg);
+}
+
+:root[data-theme="light"] .tippy-box[data-placement^='left'] > .tippy-arrow::before,
+:root:not([data-theme]) .tippy-box[data-placement^='left'] > .tippy-arrow::before {
+  border-left-color: var(--tooltip-bg);
+}
+
+:root[data-theme="light"] .tippy-box[data-placement^='right'] > .tippy-arrow::before,
+:root:not([data-theme]) .tippy-box[data-placement^='right'] > .tippy-arrow::before {
+  border-right-color: var(--tooltip-bg);
+}
+
+:root[data-theme="dark"] .tippy-box {
+  background-color: var(--tooltip-bg);
+  color: var(--tooltip-text);
+}
+
+:root[data-theme="dark"] .tippy-box[data-placement^='top'] > .tippy-arrow::before {
+  border-top-color: var(--tooltip-bg);
+}
+
+:root[data-theme="dark"] .tippy-box[data-placement^='bottom'] > .tippy-arrow::before {
+  border-bottom-color: var(--tooltip-bg);
+}
+
+:root[data-theme="dark"] .tippy-box[data-placement^='left'] > .tippy-arrow::before {
+  border-left-color: var(--tooltip-bg);
+}
+
+:root[data-theme="dark"] .tippy-box[data-placement^='right'] > .tippy-arrow::before {
+  border-right-color: var(--tooltip-bg);
+}

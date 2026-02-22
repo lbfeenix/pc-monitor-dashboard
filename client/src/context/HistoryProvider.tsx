@@ -28,7 +28,8 @@ export const HistoryProvider = ({
 			
 			// Add new point with current timestamp
 			const newPoint: THistoryDataPoint = {
-				timestamp: Date.now(),
+				timestampData: Date.now(),
+				timestampServer: Date.now(),
 				data
 			};
 			

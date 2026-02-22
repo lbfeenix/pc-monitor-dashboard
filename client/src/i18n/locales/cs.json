@@ -130,7 +130,7 @@
     }
   },
   "settings": {
-    "updateIntervalSeconds": "Interval aktualizace",
+    "intervalSecondsDynamic": "Interval aktualizace",
     "toggleRefreshInterval": "Přepnout interval aktualizace",
     "toggleLanguage": "Přepnout jazyk",
     "toggleTheme": "Přepnout téma",
@@ -144,7 +144,11 @@
     "online": "Online",
     "offline": "Offline",
     "stale": "Zastaralé",
-    "loading": "Načítání"
+    "loading": "Načítání",
+    "diagnosticsTitle": "Diagnostika",
+    "diagnosticsCollection": "Doba sběru",
+    "diagnosticsSlowestSection": "Nejpomalejší sekce",
+    "diagnosticsUnavailable": "Diagnostická data zatím nejsou k dispozici"
    },
   "units": {
     "percent": "%",

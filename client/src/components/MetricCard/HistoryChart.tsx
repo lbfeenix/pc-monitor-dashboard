@@ -40,7 +40,7 @@ export const HistoryChart = ({
 			
 			const formatted = history
 				.map((point: THistoryDataPoint) => ({
-					time: new Date(point.timestamp),
+					time: new Date(point.timestampData),
 					value: extractMetricValue(point, metricPath)
 				}))
 				.filter(item => item.value !== null && !isNaN(item.value));

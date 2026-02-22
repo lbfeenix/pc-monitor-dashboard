@@ -130,7 +130,7 @@
     }
   },
   "settings": {
-    "updateIntervalSeconds": "Aktualisierungsintervall",
+    "intervalSecondsDynamic": "Aktualisierungsintervall",
     "toggleRefreshInterval": "Aktualisierungsintervall umschalten",
     "toggleLanguage": "Sprache umschalten",
     "toggleTheme": "Thema wechseln",
@@ -144,7 +144,11 @@
     "online": "Online",
     "offline": "Offline",
     "stale": "Veraltet",
-    "loading": "Lädt"
+    "loading": "Lädt",
+    "diagnosticsTitle": "Diagnose",
+    "diagnosticsCollection": "Erfassungsdauer",
+    "diagnosticsSlowestSection": "Langsamster Abschnitt",
+    "diagnosticsUnavailable": "Noch keine Diagnosedaten verfügbar"
    },
   "units": {
     "percent": "%",

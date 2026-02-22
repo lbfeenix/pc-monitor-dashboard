@@ -15,6 +15,7 @@ if (-Not (Test-Path $ConfigPath)) {
 # Global Variables
 # =========================
 $Global:CachedData = @{}
+$Global:DynamicData = @{}
 $Global:LastUpdate = Get-Date "2000-01-01"
 $Global:StaticInfo = $null
 $Global:LastStaticUpdate = Get-Date "2000-01-01"
@@ -29,11 +30,14 @@ $Global:allowedSubnet = "192.168.1.*"
 $Global:authToken = ""
 $Global:enableCORS = $true
 $Global:allowedOrigin = "*"
-$Global:updateIntervalSeconds = 2
-$Global:updateStaticIntervalSeconds = 60
-$Global:updateSmartIntervalSeconds = 10
-$Global:updateConfigIntervalSeconds = 30
+$Global:intervalSecondsDynamic = 2
+$Global:intervalSecondsStatic = 60
+$Global:intervalSecondsSmart = 10
+$Global:intervalSecondsConfig = 30
 $Global:logFile = Join-Path $ServerDir "agent.log"
+$Global:maxLogEntries = 500
+$Global:logTrimBatchSize = 100
+$Global:LogEntriesSinceTrimCheck = 0
 
 # =========================
 # Load Modules
@@ -45,6 +49,7 @@ $Global:logFile = Join-Path $ServerDir "agent.log"
 . (Join-Path $ScriptDir "endpoints.ps1")
 
 Load-Config
+Trim-LogFile
 
 # =========================
 # Initialization
@@ -91,6 +96,7 @@ while ($running) {
             $response.Headers.Add("Access-Control-Allow-Origin", $allowedOrigin)
             $response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             $response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Auth")
+            $response.Headers.Add("Access-Control-Max-Age", "60") # cache preflight for 1 minute
         }
 
         if ($request.HttpMethod -eq "OPTIONS") {
@@ -135,25 +141,25 @@ while ($running) {
         }
         
         # Check config only once every x seconds
-        $timeSinceConfigCheck = (Get-Date) - $lastConfigCheck
-        if ($timeSinceConfigCheck.TotalSeconds -gt $Global:updateConfigIntervalSeconds) {
+        $timeSinceConfigUpdate = (Get-Date) - $lastConfigCheck
+        if ($timeSinceConfigUpdate.TotalSeconds -gt $Global:intervalSecondsConfig) {
             Load-Config
             $lastConfigCheck = Get-Date
         }
         
         # Update data AFTER responding to request (but only if needed)
-        $timeSinceUpdate = (Get-Date) - $Global:LastUpdate
+        $timeSinceDynamicUpdate = (Get-Date) - $Global:LastUpdate
         $timeSinceStaticUpdate = (Get-Date) - $Global:LastStaticUpdate
         $timeSinceSmartUpdate = (Get-Date) - $Global:LastSmartUpdate
         
         # Update only if more than half the interval has passed since last update
-        if ($timeSinceStaticUpdate.TotalSeconds -gt ($updateStaticIntervalSeconds * 0.75)) {
+        if ($timeSinceStaticUpdate.TotalSeconds -gt ($intervalSecondsStatic * 0.75)) {
             Update-StaticInfo
         }
-        if ($timeSinceSmartUpdate.TotalSeconds -gt ($updateSmartIntervalSeconds * 0.75)) {
+        if ($timeSinceSmartUpdate.TotalSeconds -gt ($intervalSecondsSmart * 0.75)) {
             Update-SmartData
         }
-        if ($timeSinceUpdate.TotalSeconds -gt ($updateIntervalSeconds * 0.75)) {
+        if ($timeSinceDynamicUpdate.TotalSeconds -gt ($intervalSecondsDynamic * 0.75)) {
             Update-HardwareData
         }
     }

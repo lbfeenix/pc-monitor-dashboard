@@ -13,8 +13,8 @@
 
 ## 🔧 Improvements
 
+- [ ] Add empty entry into history or graph when data are not available for preserving timeline
 - [ ] Add unit tests for hardware modules (hardware-static.ps1, hardware-smart.ps1, hardware-dynamic.ps1)
-- [ ] Improve error handling in Monitor.tsx
 - [ ] Add retry logic with exponential backoff when error occured
 
 ## 📝 Documentation
@@ -34,6 +34,7 @@
 
 ## ✅ Completed
 
+- [x] Improve error handling in Monitor.tsx
 - [x] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [x] Optimize data update performance
 - [x] Add all new data into config and translations

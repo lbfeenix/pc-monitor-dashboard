@@ -69,9 +69,9 @@ Invoke-RestMethod http://localhost:8787/status -Headers $headers
   "allowedSubnet": "192.168.1.*",
   "enableCORS": true,
   "allowedOrigin": "*",
-  "updateIntervalSeconds": 2,
-  "updateStaticIntervalSeconds": 60,
-  "updateConfigIntervalSeconds": 60,
+  "intervalSecondsDynamic": 2,
+  "intervalSecondsStatic": 60,
+  "intervalSecondsConfig": 60,
   "logFile": "agent.log"
 }
 ```
@@ -86,9 +86,9 @@ Invoke-RestMethod http://localhost:8787/status -Headers $headers
 | allowedSubnet | string | Allowed subnet mask |
 | enableCORS | boolean | Enable CORS |
 | allowedOrigin | string | CORS origin ("*" or URL) |
-| updateIntervalSeconds | number | Cache update interval (s) |
-| updateStaticIntervalSeconds | number | Static data interval (s) |
-| updateConfigIntervalSeconds | number | Config reload interval (s) |
+| intervalSecondsDynamic | number | Cache update interval (s) |
+| intervalSecondsStatic | number | Static data interval (s) |
+| intervalSecondsConfig | number | Config reload interval (s) |
 | logFile | string | Log file name |
 
 ## 📡 API Endpoints
@@ -262,10 +262,10 @@ $env:Path += ";C:\Program Files\NVIDIA Corporation\NVSMI"
 
 ### High CPU usage
 
-Increase `updateIntervalSeconds` in config:
+Increase `intervalSecondsDynamic` in config:
 ```json
 {
-  "updateIntervalSeconds": 5
+  "intervalSecondsDynamic": 5
 }
 ```
 
@@ -283,7 +283,7 @@ Restart server periodically via scheduled task or monitoring.
 
 ### Performance
 
-- Increase `updateIntervalSeconds` for lower load
+- Increase `intervalSecondsDynamic` for lower load
 - Cached data is efficient even with high traffic
 - Static info updates less frequently
 

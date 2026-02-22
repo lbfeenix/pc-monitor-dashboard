@@ -99,9 +99,9 @@ notepad config.json
   "allowedSubnet": "192.168.1.*",
   "enableCORS": true,
   "allowedOrigin": "*",
-  "updateIntervalSeconds": 2,
-  "updateStaticIntervalSeconds": 60,
-  "updateConfigIntervalSeconds": 60,
+  "intervalSecondsDynamic": 2,
+  "intervalSecondsStatic": 60,
+  "intervalSecondsConfig": 60,
   "logFile": "agent.log"
 }
 ```
@@ -113,9 +113,9 @@ notepad config.json
 - `allowedSubnet` - Allowed subnet (e.g. "192.168.1.*")
 - `enableCORS` - Enable CORS (for development)
 - `allowedOrigin` - CORS origin ("*" = all, for production set specific)
-- `updateIntervalSeconds` - Cached data update interval (seconds)
-- `updateStaticIntervalSeconds` - Static data update interval
-- `updateConfigIntervalSeconds` - Configuration check interval
+- `intervalSecondsDynamic` - Cached data update interval (seconds)
+- `intervalSecondsStatic` - Static data update interval
+- `intervalSecondsConfig` - Configuration check interval
 - `logFile` - Log file name
 
 ## 📡 API Endpoints
@@ -136,7 +136,8 @@ Returns cached system data.
     "disk": [ /* Disk metrics */ ],
     "network": { /* Network metrics */ }
   },
-  "timestamp": "2026-02-16T12:34:56Z"
+  "timestamp": "2026-02-16T12:34:56Z",
+  "timestampServer": "2026-02-16T12:34:58Z"
 }
 ```
 
@@ -155,7 +156,7 @@ Updates server configuration settings (data update interval).
 **Body:**
 ```json
 {
-  "updateIntervalSeconds": 5
+  "intervalSecondsDynamic": 5
 }
 ```
 

@@ -36,7 +36,7 @@ Provider je zaregistrován v `main.tsx` jako root wrapper:
 `/public/config.json`:
 ```json
 {
-  "updateIntervalSeconds": 2,
+  "intervalSecondsDynamic": 2,
   "clients": [
     {
       "host": "localhost",
@@ -58,8 +58,8 @@ const {
   data, 
   loading, 
   error, 
-  updateIntervalSeconds, 
-  setUpdateIntervalSeconds 
+  intervalSecondsDynamic, 
+  setIntervalSecondsDynamic 
 } = useConfig();
 ```
 
@@ -73,7 +73,7 @@ Načtená konfigurace z `/config.json`.
 ```typescript
 type TConfigData = {
   clients: TConfigDataClient[];
-  updateIntervalSeconds?: number;
+  intervalSecondsDynamic?: number;
 };
 
 type TConfigDataClient = {
@@ -121,25 +121,25 @@ if (error) {
 }
 ```
 
-##### `updateIntervalSeconds: number`
+##### `intervalSecondsDynamic: number`
 
 Aktuální interval aktualizace dat v sekundách.
 
 **Výchozí hodnota:** 2 sekundy
 
 **Priorita načtení:**
-1. localStorage (`updateIntervalSeconds`)
-2. config.json (`updateIntervalSeconds`)
+1. localStorage (`intervalSecondsDynamic`)
+2. config.json (`intervalSecondsDynamic`)
 3. Výchozí hodnota (2)
 
 **Příklad:**
 ```tsx
-const { updateIntervalSeconds } = useConfig();
+const { intervalSecondsDynamic } = useConfig();
 
-console.log(`Data se aktualizují každých ${updateIntervalSeconds}s`);
+console.log(`Data se aktualizují každých ${intervalSecondsDynamic}s`);
 ```
 
-##### `setUpdateIntervalSeconds(interval: number): void`
+##### `setIntervalSecondsDynamic(interval: number): void`
 
 Nastaví nový interval aktualizace a uloží ho do localStorage.
 
@@ -148,16 +148,16 @@ Nastaví nový interval aktualizace a uloží ho do localStorage.
 
 **Příklad:**
 ```tsx
-const { updateIntervalSeconds, setUpdateIntervalSeconds } = useConfig();
+const { intervalSecondsDynamic, setIntervalSecondsDynamic } = useConfig();
 
 const handleIntervalChange = (newInterval: number) => {
-  setUpdateIntervalSeconds(newInterval);
+  setIntervalSecondsDynamic(newInterval);
   console.log(`Interval změněn na ${newInterval}s`);
 };
 
 // Použití v UI
 <select 
-  value={updateIntervalSeconds} 
+  value={intervalSecondsDynamic} 
   onChange={(e) => handleIntervalChange(Number(e.target.value))}
 >
   <option value={1}>1s</option>
@@ -200,14 +200,14 @@ const Monitor = () => {
 import { useConfig } from '../context/useConfig';
 
 const RefreshIntervalSelector = () => {
-  const { updateIntervalSeconds, setUpdateIntervalSeconds } = useConfig();
+  const { intervalSecondsDynamic, setIntervalSecondsDynamic } = useConfig();
 
   return (
     <div className="interval-selector">
       <label>Refresh interval:</label>
       <select
-        value={updateIntervalSeconds}
-        onChange={(e) => setUpdateIntervalSeconds(Number(e.target.value))}
+        value={intervalSecondsDynamic}
+        onChange={(e) => setIntervalSecondsDynamic(Number(e.target.value))}
       >
         {[1, 2, 3, 5, 10].map(interval => (
           <option key={interval} value={interval}>
@@ -227,7 +227,7 @@ import { useConfig } from '../context/useConfig';
 import { useEffect } from 'react';
 
 const DataFetcher = () => {
-  const { data: config, updateIntervalSeconds } = useConfig();
+  const { data: config, intervalSecondsDynamic } = useConfig();
 
   useEffect(() => {
     if (!config) return;
@@ -247,9 +247,9 @@ const DataFetcher = () => {
 
     fetchData(); // Initial fetch
 
-    const interval = setInterval(fetchData, updateIntervalSeconds * 1000);
+    const interval = setInterval(fetchData, intervalSecondsDynamic * 1000);
     return () => clearInterval(interval);
-  }, [config, updateIntervalSeconds]);
+  }, [config, intervalSecondsDynamic]);
 
   return <div>Fetching data...</div>;
 };
@@ -283,9 +283,9 @@ ConfigProvider gracefully zpracovává chyby:
 
 ```tsx
 // Pokud config.json selže, používá se localStorage fallback
-const savedInterval = localStorage.getItem('updateIntervalSeconds');
+const savedInterval = localStorage.getItem('intervalSecondsDynamic');
 if (savedInterval) {
-  setUpdateIntervalSeconds(Number(savedInterval) || 2);
+  setIntervalSecondsDynamic(Number(savedInterval) || 2);
 }
 ```
 
@@ -318,14 +318,14 @@ if (!data) {
 
 2. **Používejte destructuring**
    ```tsx
-   const { updateIntervalSeconds, setUpdateIntervalSeconds } = useConfig();
+   const { intervalSecondsDynamic, setIntervalSecondsDynamic } = useConfig();
    ```
 
 3. **Validujte interval před nastavením**
    ```tsx
    const handleChange = (interval: number) => {
      if (interval < 1 || interval > 60) return;
-     setUpdateIntervalSeconds(interval);
+     setIntervalSecondsDynamic(interval);
    };
    ```
 
@@ -333,7 +333,7 @@ if (!data) {
    ```tsx
    useEffect(() => {
      // Logika závisející na konfiguraci
-   }, [config, updateIntervalSeconds]);
+   }, [config, intervalSecondsDynamic]);
    ```
 
 ---

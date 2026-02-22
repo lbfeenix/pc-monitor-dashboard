@@ -51,7 +51,7 @@ cp public/config.example.json public/config.json
 
 # Edit config.json with your details
 # {
-#   "UpdateIntervalSeconds": 2,
+#   "IntervalSecondsDynamic": 2,
 #   "Clients": [
 #     {
 #       "host": "localhost",
@@ -96,7 +96,7 @@ Edit `client/public/config.json`:
 
 ```json
 {
-  "UpdateIntervalSeconds": 2,
+  "IntervalSecondsDynamic": 2,
   "Clients": [
     {
       "host": "localhost",
@@ -125,7 +125,7 @@ cd server
 
 ```json
 {
-  "UpdateIntervalSeconds": 2,
+  "IntervalSecondsDynamic": 2,
   "Clients": [
     {
       "host": "192.168.1.100",

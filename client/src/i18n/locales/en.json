@@ -5,6 +5,7 @@
     "loading": "Loading...",
     "loadingConfig": "Loading configuration...",
     "noData": "No data available",
+    "noDataConfig": "No configuration data available",
     "title": "PC Monitor",
     "copyright": "© 2024 PC Monitoring Dashboard. All rights reserved. Developed by <0>Ladislav Brychta</0>. Source code available on <1>GitHub</1>."
   },
@@ -130,7 +131,7 @@
     }
   },
   "settings": {
-    "updateIntervalSeconds": "Refresh Interval",
+    "intervalSecondsDynamic": "Refresh Interval",
     "toggleRefreshInterval": "Toggle refresh interval",
     "toggleLanguage": "Toggle language",
     "toggleTheme": "Toggle theme",
@@ -144,7 +145,11 @@
     "online": "Online",
     "offline": "Offline",
     "stale": "Stale",
-    "loading": "Loading"
+    "loading": "Loading",
+    "diagnosticsTitle": "Diagnostics",
+    "diagnosticsCollection": "Collection duration",
+    "diagnosticsSlowestSection": "Slowest section",
+    "diagnosticsUnavailable": "No diagnostics data yet"
   },
   "units": {
     "percent": "%",

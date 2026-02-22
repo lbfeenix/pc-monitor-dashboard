@@ -40,6 +40,7 @@ Content-Type: application/json
   "hostname": "DESKTOP-PC",
   "osCaption": "Microsoft Windows 11 Pro",
   "timestamp": "2026-02-16T12:34:56.789Z",
+  "timestampServer": "2026-02-16T12:34:57.012Z",
   "data": {
     "cpu": {
       "name": "Intel Core i7-10700K",

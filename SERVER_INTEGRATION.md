@@ -84,7 +84,7 @@ notepad config.json
 {
   "port": 8787,
   "authToken": "your-secure-password",
-  "updateIntervalSeconds": 2
+  "intervalSecondsDynamic": 2
 }
 ```
 

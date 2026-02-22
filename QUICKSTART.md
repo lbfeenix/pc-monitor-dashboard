@@ -51,7 +51,7 @@ notepad public/config.json
 **Minimální config:**
 ```json
 {
-  "UpdateIntervalSeconds": 2,
+  "IntervalSecondsDynamic": 2,
   "Clients": [
     {
       "host": "localhost",

@@ -7,21 +7,21 @@ import { TConfigContextValue, TConfigData } from '../types';
  * Loads config once and shares it across the app via Context API
  */
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
-	const [updateIntervalSeconds, setUpdateIntervalSeconds] = useState<number>(2);
+	const [intervalSecondsDynamic, setIntervalSecondsDynamic] = useState<number>(2);
 	const [data, setData] = useState<TConfigData | null>(null);
 	const [loading, setLoading] = useState<boolean>(true);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<string | boolean>(false);
 
-	const checkBeforeLoadConfigSetUpdateIntervalSeconds = (interval: number) => {
-		if (interval === updateIntervalSeconds) return; // No change
-		setUpdateIntervalSeconds(interval);
+	const checkBeforeLoadConfigSetIntervalSecondsDynamic = (interval: number) => {
+		if (interval === intervalSecondsDynamic) return; // No change
+		setIntervalSecondsDynamic(interval);
 	};
 
 	// Load config and interval on mount
 	useEffect(() => {
 		const loadConfig = async () => {
 			setLoading(true);
-			setError(null);
+			setError(false);
 
 			try {
 				// Load config.json
@@ -34,20 +34,20 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 
 				// Check localStorage first
 				// Set interval: localStorage > config.json > default (2)
-				const savedInterval = localStorage.getItem('updateIntervalSeconds');
+				const savedInterval = localStorage.getItem('intervalSecondsDynamic');
 				if (savedInterval) {
-					checkBeforeLoadConfigSetUpdateIntervalSeconds(Number(savedInterval) || 2);
+					checkBeforeLoadConfigSetIntervalSecondsDynamic(Number(savedInterval) || 2);
 				} else {
-					checkBeforeLoadConfigSetUpdateIntervalSeconds(configData.updateIntervalSeconds || 2);
+					checkBeforeLoadConfigSetIntervalSecondsDynamic(configData.intervalSecondsDynamic || 2);
 				}
 			} catch (err) {
 				console.error('Failed to load config:', err);
 				setError(err instanceof Error ? err.message : 'Unknown error');
 				
 				// Try to use saved interval even if config fails
-				const savedInterval = localStorage.getItem('updateIntervalSeconds');
+				const savedInterval = localStorage.getItem('intervalSecondsDynamic');
 				if (savedInterval) {
-					checkBeforeLoadConfigSetUpdateIntervalSeconds(Number(savedInterval) || 2);
+					checkBeforeLoadConfigSetIntervalSecondsDynamic(Number(savedInterval) || 2);
 				}
 			} finally {
 				setLoading(false);
@@ -58,14 +58,14 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 	}, []);
 
 	const handleIntervalChange = (interval: number) => {
-		if (interval === updateIntervalSeconds) return; // No change
-		setUpdateIntervalSeconds(interval);
-		localStorage.setItem('updateIntervalSeconds', interval.toString());
+		if (interval === intervalSecondsDynamic) return; // No change
+		setIntervalSecondsDynamic(interval);
+		localStorage.setItem('intervalSecondsDynamic', interval.toString());
 	};
 
 	const value: TConfigContextValue = {
-		updateIntervalSeconds,
-		setUpdateIntervalSeconds: handleIntervalChange,
+		intervalSecondsDynamic,
+		setIntervalSecondsDynamic: handleIntervalChange,
 		data,
 		loading,
 		error,

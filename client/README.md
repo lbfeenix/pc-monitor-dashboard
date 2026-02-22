@@ -64,7 +64,7 @@ client/
 ### `public/config.json`
 ```json
 {
-  "UpdateIntervalSeconds": 2,
+  "IntervalSecondsDynamic": 2,
   "Clients": [
     {
       "host": "localhost",

@@ -1,24 +1,96 @@
 import { useEffect, useState, useRef } from "react";
-import { useTranslation } from 'react-i18next';
 import { useConfig } from '../context/useConfig';
 import { useHistory } from '../context/useHistory';
+import { useDiagnostics } from '../context/useDiagnostics';
 import { SystemCard } from './SystemCard';
-import type { TConfigDataClient, TMonitorData } from '../types.ts';
+import type {
+	TConfigDataClient,
+	TDynamicMonitorData,
+	TEndpointObject,
+	TMonitorData,
+	TMonitorDataData,
+	TStaticMonitorData,
+} from '../types.ts';
 import './Monitor.css';
+import MonitorFirstMessages from "./MonitorFirstMessages.tsx";
+
+const STATIC_REFRESH_SECONDS = 60;
+
+const isObjectRecord = (value: unknown): value is TEndpointObject => (
+	typeof value === 'object' && value !== null && !Array.isArray(value)
+);
+
+const mergeArrayByIndex = (staticItems?: TEndpointObject[], dynamicItems?: TEndpointObject[]): TEndpointObject[] => {
+	const staticArr = staticItems ?? [];
+	const dynamicArr = dynamicItems ?? [];
+	const maxLength = Math.max(staticArr.length, dynamicArr.length);
+	const merged: TEndpointObject[] = [];
+
+	for (let i = 0; i < maxLength; i++) {
+		merged.push({
+			...(staticArr[i] ?? {}),
+			...(dynamicArr[i] ?? {}),
+		});
+	}
+
+	return merged;
+};
+
+const toMonitorDataData = (value: TEndpointObject): TMonitorDataData => value as unknown as TMonitorDataData;
+
+const mergeMonitorPayload = (staticPayload?: TStaticMonitorData, dynamicPayload?: TDynamicMonitorData): TMonitorData | null => {
+	if (!staticPayload && !dynamicPayload) {
+		return null;
+	}
+
+	const staticCpu = isObjectRecord(staticPayload?.cpu) ? staticPayload.cpu : {};
+	const staticRam = isObjectRecord(staticPayload?.ram) ? staticPayload.ram : {};
+	const staticGpu = Array.isArray(staticPayload?.gpu) ? staticPayload.gpu : [];
+	const staticNetwork = Array.isArray(staticPayload?.network) ? staticPayload.network : [];
+	const staticDisks = Array.isArray(staticPayload?.disks) ? staticPayload.disks : [];
+
+	const dynamicCpu = isObjectRecord(dynamicPayload?.cpu) ? dynamicPayload.cpu : {};
+	const dynamicRam = isObjectRecord(dynamicPayload?.ram) ? dynamicPayload.ram : {};
+	const dynamicGpu = Array.isArray(dynamicPayload?.gpu) ? dynamicPayload.gpu : [];
+	const dynamicNetwork = Array.isArray(dynamicPayload?.network) ? dynamicPayload.network : [];
+	const dynamicDisks = Array.isArray(dynamicPayload?.disk) ? dynamicPayload.disk : [];
+
+	const mergedData: TEndpointObject = {
+		cpu: { ...staticCpu, ...dynamicCpu },
+		ram: { ...staticRam, ...dynamicRam },
+		gpu: mergeArrayByIndex(staticGpu, dynamicGpu),
+		network: mergeArrayByIndex(staticNetwork, dynamicNetwork),
+		disk: mergeArrayByIndex(staticDisks, dynamicDisks),
+	};
+
+	return {
+		data: toMonitorDataData(mergedData),
+		hostname: typeof staticPayload?.hostname === 'string' ? staticPayload.hostname : 'Unknown',
+		osCaption: typeof staticPayload?.osCaption === 'string' ? staticPayload.osCaption : 'Unknown',
+		timestampData: typeof dynamicPayload?.timestampData === 'string' ? dynamicPayload.timestampData : new Date().toISOString(),
+		timestampServer: typeof dynamicPayload?.timestampServer === 'string' ? dynamicPayload.timestampServer : new Date().toISOString(),
+	};
+};
 
 /**
  * Monitor component - main orchestrator for PC monitoring dashboard
  * Manages data fetching and displays system cards
  */
 const Monitor = () => {
-	const { t } = useTranslation();
-	const { data: config, error: errorConfig, loading: loadingConfig, updateIntervalSeconds } = useConfig();
+	const { data: config, error: errorConfig, loading: loadingConfig, intervalSecondsDynamic } = useConfig();
+	const staticRefreshSeconds = (config?.intervalSecondsStatic && config.intervalSecondsStatic > 0)
+		? config.intervalSecondsStatic
+		: STATIC_REFRESH_SECONDS;
 	const { addDataPoint } = useHistory();
+	const { addDiagnosticsPoint } = useDiagnostics();
 	const [clients, setClients] = useState<TConfigDataClient[]>();
 	const [data, setData] = useState<TMonitorData[]>();
+	const [staticData, setStaticData] = useState<TStaticMonitorData[]>();
+	const [dynamicData, setDynamicData] = useState<TDynamicMonitorData[]>();
 	const [loadings, setLoadings] = useState<boolean[]>();
 	const [errors, setErrors] = useState<(string | boolean)[]>();
 	const prevIntervalRef = useRef<number | undefined>(undefined);
+	const staticDataRef = useRef<TStaticMonitorData[] | undefined>(undefined);
 
 	// Extract clients from config when it loads
 	useEffect(() => {
@@ -27,16 +99,76 @@ const Monitor = () => {
 		}
 	}, [config]);
 
-	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
+	useEffect(() => {
+		staticDataRef.current = staticData;
+	}, [staticData]);
+
+	useEffect(() => {
+		if (!clients) return;
+
+		setData(prev => {
+			const mergedData = [...(prev || [])];
+			for (let i = 0; i < clients.length; i++) {
+				const merged = mergeMonitorPayload(staticData?.[i], dynamicData?.[i]);
+				if (merged) {
+					mergedData[i] = merged;
+				}
+			}
+			return mergedData;
+		});
+	}, [clients, staticData, dynamicData]);
+
+	const fetchStaticData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
 			return newLoading;
 		});
-		setErrors(prev => {
-			const newError = [...(prev || [])];
-			newError[index] = false;
-			return newError;
+
+		try {
+			const response = await fetch(`http://${host}:${port}/static`, {
+				method: 'GET',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-Auth': password,
+				},
+			});
+
+			if (!response.ok) {
+				throw new Error(`HTTP error! status: ${response.status}`);
+			}
+
+			const result = await response.json() as TStaticMonitorData;
+			setStaticData(prev => {
+				const next = [...(prev || [])];
+				next[index] = result;
+				return next;
+			});
+			setErrors(prev => {
+				const newError = [...(prev || [])];
+				newError[index] = false;
+				return newError;
+			});
+		} catch (err) {
+			setErrors(prev => {
+				const newError = [...(prev || [])];
+				newError[index] = err instanceof Error ? err.message : 'Unknown error occurred';
+				return newError;
+			});
+		} finally {
+			setLoadings(prev => {
+				const newLoading = [...(prev || [])];
+				newLoading[index] = false;
+				return newLoading;
+			});
+		}
+	};
+
+	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
+		setLoadings(prev => {
+			const newLoading = [...(prev || [])];
+			newLoading[index] = true;
+			return newLoading;
 		});
 		
 		try {
@@ -52,16 +184,25 @@ const Monitor = () => {
 				throw new Error(`HTTP error! status: ${response.status}`)
 			}
 			
-			const result = await response.json();
-			console.log(result);
-			setData(prev => {
-				const newData = [...(prev || [])];
-				newData[index] = result;
-				return newData;
+			const result = await response.json() as TDynamicMonitorData;
+			if (isObjectRecord(result.diagnostics)) {
+				addDiagnosticsPoint(index, result.diagnostics, result.timestampData, result.timestampServer);
+			}
+			setDynamicData(prev => {
+				const next = [...(prev || [])];
+				next[index] = result;
+				return next;
 			});
-			
-			// Add data point to history for charting
-			addDataPoint(index, result);
+
+			const merged = mergeMonitorPayload(staticDataRef.current?.[index], result);
+			if (merged) {
+				addDataPoint(index, merged);
+			}
+			setErrors(prev => {
+				const newError = [...(prev || [])];
+				newError[index] = false;
+				return newError;
+			});
 		} catch (err) {
 			setErrors(prev => {
 				const newError = [...(prev || [])];
@@ -81,33 +222,38 @@ const Monitor = () => {
 		if (!clients) return;
 
 		clients.forEach((client, index) => {
-			fetchNewData({ ...client, index });
+			fetchStaticData({ ...client, index }).finally(() => {
+				fetchNewData({ ...client, index });
+			});
 		});
 
-		const interval = setInterval(() => {
+		const statusInterval = setInterval(() => {
 			clients.forEach((client, index) => {
 				fetchNewData({ ...client, index });
 			});
-		}, updateIntervalSeconds * 1000);
+		}, intervalSecondsDynamic * 1000);
+
+		const staticInterval = setInterval(() => {
+			clients.forEach((client, index) => {
+				fetchStaticData({ ...client, index });
+			});
+		}, staticRefreshSeconds * 1000);
 
 		// Send interval to servers only when it actually changes (not on initial mount)
-		if (prevIntervalRef.current !== undefined && prevIntervalRef.current !== updateIntervalSeconds) {
+		if (prevIntervalRef.current !== undefined && prevIntervalRef.current !== intervalSecondsDynamic) {
 			clients.forEach((client, index) => {
-				postRefreshInterval({ ...client, index, interval: updateIntervalSeconds });
+				postRefreshInterval({ ...client, index, interval: intervalSecondsDynamic });
 			});
 		}
-		prevIntervalRef.current = updateIntervalSeconds;
+		prevIntervalRef.current = intervalSecondsDynamic;
 
-		return () => clearInterval(interval);
-	}, [clients, updateIntervalSeconds]);
+		return () => {
+			clearInterval(statusInterval);
+			clearInterval(staticInterval);
+		};
+	}, [clients, intervalSecondsDynamic, staticRefreshSeconds]);
 
 	const postRefreshInterval = async ({ host, port, password, index, interval }: TConfigDataClient & { index: number, interval: number }) => {
-		setErrors(prev => {
-			const newError = [...(prev || [])];
-			newError[index] = false;
-			return newError;
-		});
-
 		try {
 			await fetch(`http://${host}:${port}/config`, {
 				method: 'POST',
@@ -115,7 +261,12 @@ const Monitor = () => {
 					'Content-Type': 'application/json',
 					'X-Auth': password
 				},
-				body: JSON.stringify({ updateIntervalSeconds: interval }),
+				body: JSON.stringify({ intervalSecondsDynamic: interval }),
+			});
+			setErrors(prev => {
+				const newError = [...(prev || [])];
+				newError[index] = false;
+				return newError;
 			});
 		} catch (err) {
 			setErrors(prev => {
@@ -128,35 +279,20 @@ const Monitor = () => {
 
 	return (
 		<div className="monitor">
-			{/* Loading / Error States */}
-			{loadingConfig && (
-				<div className="status-message loading">
-					<div className="loading-spinner"></div>
-					<p>{t('app.loadingConfig')}</p>
-				</div>
-			)}
-			{errorConfig && (
-				<div className="status-message error">
-					<p><i className="fa-solid fa-triangle-exclamation"></i> {t('app.errorConfig')}: {errorConfig}</p>
-				</div>
-			)}
-			{!data && !loadingConfig && !errorConfig && (
-				<div className="status-message info">
-					<p>{t('app.noData')}</p>
-				</div>
-			)}
-			{/* System Cards */}
+			<MonitorFirstMessages config={config} data={data} loadings={loadings} errors={errors} loadingConfig={loadingConfig} errorConfig={errorConfig} />
 			<div className="systems-container">
 				{data && data?.map((entry, index) => (
 					<SystemCard
 						key={index}
+						clientIndex={index}
 						hostname={entry.hostname}
 						osCaption={entry.osCaption}
-						timestamp={entry.timestamp}
+						timestampData={entry.timestampData}
+						timestampServer={entry.timestampServer}
 						data={entry.data}
-						isLoading={loadings ? loadings[index] : false}
+						loading={loadings ? loadings[index] : false}
 						error={errors ? errors[index] : undefined}
-						updateIntervalSeconds={updateIntervalSeconds}
+						intervalSecondsDynamic={intervalSecondsDynamic}
 					/>
 				))}
 			</div>

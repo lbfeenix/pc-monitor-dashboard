@@ -18,7 +18,12 @@ function Handle-Endpoint {
 
         "/status" {
             $response.ContentType = "application/json"
-            $json = $Global:CachedData | ConvertTo-Json -Depth 4
+            $statusData = @{}
+            if ($null -ne $Global:DynamicData) {
+                $statusData = @{} + $Global:DynamicData
+            }
+            $statusData.timestampServer = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+            $json = $statusData | ConvertTo-Json -Depth 4
             $buffer = [System.Text.Encoding]::UTF8.GetBytes($json)
             $response.ContentLength64 = $buffer.Length
             $response.OutputStream.Write($buffer, 0, $buffer.Length)
@@ -72,9 +77,11 @@ function Handle-Endpoint {
                     allowedSubnet = $Global:allowedSubnet
                     enableCORS = $Global:enableCORS
                     allowedOrigin = $Global:allowedOrigin
-                    updateIntervalSeconds = $Global:updateIntervalSeconds
-                    updateStaticIntervalSeconds = $Global:updateStaticIntervalSeconds
-                    updateConfigIntervalSeconds = $Global:updateConfigIntervalSeconds
+                    intervalSecondsDynamic = $Global:intervalSecondsDynamic
+                    intervalSecondsStatic = $Global:intervalSecondsStatic
+                    intervalSecondsConfig = $Global:intervalSecondsConfig
+                    maxLogEntries = $Global:maxLogEntries
+                    logTrimBatchSize = $Global:logTrimBatchSize
                     logFile = $Global:logFile
                 }
                 $json = $configData | ConvertTo-Json -Depth 3
@@ -92,17 +99,37 @@ function Handle-Endpoint {
                     $newConfig = $body | ConvertFrom-Json
                     
                     # Apply changes to global variables (immediate effect)
-                    if ($null -ne $newConfig.updateIntervalSeconds) {
-                        $Global:updateIntervalSeconds = $newConfig.updateIntervalSeconds
-                        Write-Log "updateIntervalSeconds changed to $($Global:updateIntervalSeconds) from $remoteIP"
+                    if ($null -ne $newConfig.intervalSecondsDynamic) {
+                        $Global:intervalSecondsDynamic = $newConfig.intervalSecondsDynamic
+                        Write-Log "intervalSecondsDynamic changed to $($Global:intervalSecondsDynamic) from $remoteIP"
                     }
-                    if ($null -ne $newConfig.updateStaticIntervalSeconds) {
-                        $Global:updateStaticIntervalSeconds = $newConfig.updateStaticIntervalSeconds
-                        Write-Log "updateStaticIntervalSeconds changed to $($Global:updateStaticIntervalSeconds) from $remoteIP"
+                    if ($null -ne $newConfig.intervalSecondsStatic) {
+                        $Global:intervalSecondsStatic = $newConfig.intervalSecondsStatic
+                        Write-Log "intervalSecondsStatic changed to $($Global:intervalSecondsStatic) from $remoteIP"
                     }
-                    if ($null -ne $newConfig.updateConfigIntervalSeconds) {
-                        $Global:updateConfigIntervalSeconds = $newConfig.updateConfigIntervalSeconds
-                        Write-Log "updateConfigIntervalSeconds changed to $($Global:updateConfigIntervalSeconds) from $remoteIP"
+                    if ($null -ne $newConfig.intervalSecondsConfig) {
+                        $Global:intervalSecondsConfig = $newConfig.intervalSecondsConfig
+                        Write-Log "intervalSecondsConfig changed to $($Global:intervalSecondsConfig) from $remoteIP"
+                    }
+                    if ($null -ne $newConfig.maxLogEntries) {
+                        $Global:maxLogEntries = [int]$newConfig.maxLogEntries
+                        if ($Global:maxLogEntries -lt 1) {
+                            $Global:maxLogEntries = 500
+                        }
+                        if ($Global:logTrimBatchSize -gt $Global:maxLogEntries) {
+                            $Global:logTrimBatchSize = $Global:maxLogEntries
+                        }
+                        Write-Log "maxLogEntries changed to $($Global:maxLogEntries) from $remoteIP"
+                    }
+                    if ($null -ne $newConfig.logTrimBatchSize) {
+                        $Global:logTrimBatchSize = [int]$newConfig.logTrimBatchSize
+                        if ($Global:logTrimBatchSize -lt 1) {
+                            $Global:logTrimBatchSize = 100
+                        }
+                        if ($Global:logTrimBatchSize -gt $Global:maxLogEntries) {
+                            $Global:logTrimBatchSize = $Global:maxLogEntries
+                        }
+                        Write-Log "logTrimBatchSize changed to $($Global:logTrimBatchSize) from $remoteIP"
                     }
                     if ($null -ne $newConfig.enableCORS) {
                         $Global:enableCORS = $newConfig.enableCORS
