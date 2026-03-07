@@ -82,7 +82,7 @@ notepad config.json
 **Edit these values:**
 ```json
 {
-  "port": 8787,
+  "port": 8790,
   "authToken": "your-secure-password",
   "intervalSecondsDynamic": 2
 }
@@ -97,7 +97,7 @@ cd scripts
 
 **Output:**
 ```
-[2026-02-16 13:00:00] Server started on port 8787
+[2026-02-16 13:00:00] Server started on port 8790
 [2026-02-16 13:00:00] NVIDIA SMI detected: True
 [2026-02-16 13:00:00] Listening...
 ```
@@ -107,12 +107,12 @@ cd scripts
 ```powershell
 # Health check
 $headers = @{ "X-Auth" = "your-password" }
-Invoke-RestMethod http://localhost:8787/health -Headers $headers
+Invoke-RestMethod http://localhost:8790/health -Headers $headers
 # OK
 
 # Get status
 $headers = @{ "X-Auth" = "your-password" }
-Invoke-RestMethod http://localhost:8787/status -Headers $headers
+Invoke-RestMethod http://localhost:8790/status -Headers $headers
 ```
 
 ### 4. Start Client
@@ -214,7 +214,7 @@ This creates a Windows Scheduled Task that starts the server at system boot.
 - ✅ `client/public/config.json` - Client configuration
 
 ### 2. Test Functionality
-- ✅ Server running on port 8787
+- ✅ Server running on port 8790
 - ✅ Client connects to server
 - ✅ Data updates
 
@@ -230,8 +230,8 @@ Add more clients to `client/public/config.json`:
 ```json
 {
   "Clients": [
-    { "host": "192.168.1.100", "port": 8787, "password": "pass1" },
-    { "host": "192.168.1.101", "port": 8787, "password": "pass2" }
+    { "host": "192.168.1.100", "port": 8790, "password": "pass1" },
+    { "host": "192.168.1.101", "port": 8790, "password": "pass2" }
   ]
 }
 ```
@@ -248,7 +248,7 @@ cd server/scripts
 
 ### Port already in use
 ```powershell
-Get-NetTCPConnection -LocalPort 8787
+Get-NetTCPConnection -LocalPort 8790
 # Terminate process on port
 ```
 

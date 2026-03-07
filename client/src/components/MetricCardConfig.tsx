@@ -1,4 +1,4 @@
-import { TMetricCardConfig, TMetricCardPrimary } from "../types";
+import { TMetricCardConfig, TMetricCardHeaderData } from "../types";
 import numberToFrequency from "../helpers/numberToFrequency";
 import numberToBytes from "../helpers/numberToBytes";
 import numberToTemperature from "../helpers/numberToTemperature";
@@ -7,12 +7,20 @@ import numberToPercent from "../helpers/numberToPercent";
 import wrapDetailText from "../helpers/wrapDetailText";
 import numberToPower from "../helpers/numberToPower";
 
-export const MetricCardPrimary: TMetricCardPrimary = {
-	cpu: ['clockSpeedCurrent', 'usedPercent'],
-	ram: ['usedPercent'],
-	gpu: ['temperature', 'usedPercent'],
-	disk: ['usedPercent', 'busyPercent'],
-	network: ['usedPercent']
+export const MetricCardHeaderPrimary: TMetricCardHeaderData = {
+	cpu: 'usedPercent',
+	ram: 'usedPercent',
+	gpu: 'usedPercent',
+	disk: 'busyPercent',
+	network: 'usedPercent'
+} as const;
+
+export const MetricCardHeaderSecondary: TMetricCardHeaderData = {
+	cpu: 'clockSpeedCurrent',
+	ram: undefined,
+	gpu: 'temperature',
+	disk: 'usedPercent',
+	network: undefined
 } as const;
 
 export const MetricCardConfig: TMetricCardConfig = {

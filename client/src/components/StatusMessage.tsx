@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { TConfigData, TMonitorData } from "../types";
+import './StatusMessage.css';
 
 interface IMonitorFirstMessages {
 	config: TConfigData | null;
@@ -11,7 +12,7 @@ interface IMonitorFirstMessages {
 }
 
 /* Loading / Error States */
-const MonitorFirstMessages = ({ config, data, loadings, errors, loadingConfig, errorConfig }: IMonitorFirstMessages) => {
+const StatusMessage = ({ config, data, loadings, errors, loadingConfig, errorConfig }: IMonitorFirstMessages) => {
 	const { t } = useTranslation();
 	const isDataEmpty = data && data.length === 0;
 	const isConfigEmpty = !config || !config.clients || config.clients.length === 0;
@@ -69,4 +70,4 @@ const MonitorFirstMessages = ({ config, data, loadings, errors, loadingConfig, e
 	);
 }
 
-export default MonitorFirstMessages;
+export default StatusMessage;

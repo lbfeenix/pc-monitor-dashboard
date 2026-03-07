@@ -36,7 +36,7 @@ cd server
 .\scripts\Start-Server.ps1
 ```
 
-Server will run on `http://localhost:8787`
+Server will run on `http://localhost:8790`
 
 ### 3. Client Setup
 
@@ -55,7 +55,7 @@ cp public/config.example.json public/config.json
 #   "Clients": [
 #     {
 #       "host": "localhost",
-#       "port": 8787,
+#       "port": 8790,
 #       "password": "your-password"
 #     }
 #   ]
@@ -81,7 +81,7 @@ Edit `server/scripts/Start-Server.ps1`:
 
 ```powershell
 # Server port
-$Port = 8787
+$Port = 8790
 
 # Authentication password
 $Password = "your-secure-password"
@@ -100,7 +100,7 @@ Edit `client/public/config.json`:
   "Clients": [
     {
       "host": "localhost",
-      "port": 8787,
+      "port": 8790,
       "password": "your-password"
     }
   ]
@@ -129,12 +129,12 @@ cd server
   "Clients": [
     {
       "host": "192.168.1.100",
-      "port": 8787,
+      "port": 8790,
       "password": "pc1-password"
     },
     {
       "host": "192.168.1.101",
-      "port": 8787,
+      "port": 8790,
       "password": "pc2-password"
     }
   ]
@@ -149,7 +149,7 @@ On each monitored PC:
 New-NetFirewallRule `
   -DisplayName "Monitor Server" `
   -Direction Inbound `
-  -LocalPort 8787 `
+  -LocalPort 8790 `
   -Protocol TCP `
   -Action Allow
 ```
@@ -176,7 +176,7 @@ For production **ALWAYS**:
 
 ```powershell
 # Check port
-Get-NetTCPConnection -LocalPort 8787
+Get-NetTCPConnection -LocalPort 8790
 
 # Check PowerShell version
 $PSVersionTable.PSVersion

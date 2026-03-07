@@ -4,6 +4,7 @@
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ServerDir = Split-Path -Parent $ScriptDir
 $ConfigPath = Join-Path $ServerDir "config.json"
+$Global:AgentScriptPath = $MyInvocation.MyCommand.Path
 
 if (-Not (Test-Path $ConfigPath)) {
     Write-Host "Config file not found: $ConfigPath"
@@ -24,7 +25,7 @@ $Global:LastSmartUpdate = Get-Date "2000-01-01"
 $Global:ConfigLastWrite = $null
 $Global:HasNvidiaSmi = $null
 
-$Global:port = 8787
+$Global:port = 8790
 $Global:allowedIPs = @()
 $Global:allowedSubnet = "192.168.1.*"
 $Global:authToken = ""
@@ -56,8 +57,8 @@ Trim-LogFile
 # =========================
 
 # Check nvidia-smi
-if ($Global:HasNvidiaSmi -eq $null) {
-    $Global:HasNvidiaSmi = (Get-Command "nvidia-smi" -ErrorAction SilentlyContinue) -ne $null
+if ($null -eq $Global:HasNvidiaSmi) {
+    $Global:HasNvidiaSmi = $null -ne (Get-Command "nvidia-smi" -ErrorAction SilentlyContinue)
     Write-Log "NVIDIA SMI detected: $Global:HasNvidiaSmi"
 }
 
@@ -73,11 +74,60 @@ Update-SmartData
 Write-Log "Gathering initial hardware data..."
 Update-HardwareData
 
-$listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add("http://+:$port/")
-$listener.Start()
+$listener = $null
+$startupPrefixes = @(
+    "http://+:$port/",
+    "http://localhost:$port/",
+    "http://127.0.0.1:$port/"
+)
 
-Write-Log "Agent started on port $Global:port"
+$listenerStarted = $false
+$lastStartError = $null
+$lastStartErrorMessage = "Unknown startup error."
+
+foreach ($prefix in $startupPrefixes) {
+    $candidateListener = $null
+    try {
+        $candidateListener = New-Object System.Net.HttpListener
+        $candidateListener.Prefixes.Add($prefix)
+        $candidateListener.Start()
+        $listener = $candidateListener
+        $listenerStarted = $true
+        Write-Log "Agent started on prefix $prefix"
+        break
+    }
+    catch {
+        $lastStartError = $_
+        if ($null -ne $_.Exception -and -not [string]::IsNullOrWhiteSpace($_.Exception.Message)) {
+            $lastStartErrorMessage = $_.Exception.Message
+        }
+        else {
+            $lastStartErrorMessage = "$_"
+        }
+
+        Write-Log "Listener start failed on prefix $prefix : $lastStartErrorMessage"
+
+        if ($null -ne $candidateListener) {
+            try {
+                $candidateListener.Close()
+            }
+            catch {
+            }
+        }
+    }
+}
+
+if (-not $listenerStarted) {
+    $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    Write-Host "Failed to start HTTP listener on port $port."
+    Write-Host "Last error: $lastStartErrorMessage"
+    Write-Host ""
+    Write-Host "To allow non-admin wildcard binding, run PowerShell as Administrator and execute:"
+    Write-Host "  netsh http add urlacl url=http://+:$port/ user=\"$currentUser\""
+    Write-Host ""
+    Write-Host "Or start this script in an elevated PowerShell session."
+    exit 1
+}
 
 # =========================
 # Main Loop
@@ -121,11 +171,24 @@ while ($running) {
         }
 
         # Token Verification
-        if ($request.Headers["X-Auth"] -ne $authToken) {
-            Write-Log "Not X-Auth requested from $remoteIP"
-            $response.StatusCode = 403
-            $response.Close()
-            continue
+        $authFromHeader = $request.Headers["X-Auth"]
+        $authFromQuery = $request.QueryString["auth"]
+
+        if ($request.HttpMethod -eq "GET") {
+            if ($authFromHeader -ne $authToken -and $authFromQuery -ne $authToken) {
+                Write-Log "Not X-Auth/auth requested from $remoteIP"
+                $response.StatusCode = 403
+                $response.Close()
+                continue
+            }
+        }
+        else {
+            if ($authFromHeader -ne $authToken) {
+                Write-Log "Not X-Auth requested from $remoteIP"
+                $response.StatusCode = 403
+                $response.Close()
+                continue
+            }
         }
 
         # Process endpoint
@@ -164,9 +227,29 @@ while ($running) {
         }
     }
     catch {
-        Write-Log "LOOP ERROR: $_"
+        $listenerUnavailable = ($null -eq $listener) -or (-not $listener.IsListening)
+        $errorText = if ($null -ne $_.Exception) { $_.Exception.ToString() } else { "$_" }
+
+        if ($listenerUnavailable -or $errorText -match "Cannot access a disposed object") {
+            Write-Log "Listener is no longer available, stopping loop. Error: $errorText"
+            $running = $false
+            break
+        }
+
+        Write-Log "LOOP ERROR: $errorText"
+        Start-Sleep -Milliseconds 200
     }
 }
 
 Write-Log "Agent stopped"
-$listener.Stop()
+if ($null -ne $listener) {
+    try {
+        if ($listener.IsListening) {
+            $listener.Stop()
+        }
+        $listener.Close()
+    }
+    catch {
+        Write-Log "Listener cleanup error: $_"
+    }
+}

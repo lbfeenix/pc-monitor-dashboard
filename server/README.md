@@ -43,18 +43,18 @@ cd scripts
 .\agent.ps1
 ```
 
-Server will run on `http://localhost:8787` (or as configured).
+Server will run on `http://localhost:8790` (or as configured).
 
 ### 3. Test
 
 ```powershell
 # Health check
 $headers = @{ "X-Auth" = "your-password" }
-Invoke-RestMethod http://localhost:8787/health -Headers $headers
+Invoke-RestMethod http://localhost:8790/health -Headers $headers
 
 # Get status
 $headers = @{ "X-Auth" = "your-password" }
-Invoke-RestMethod http://localhost:8787/status -Headers $headers
+Invoke-RestMethod http://localhost:8790/status -Headers $headers
 ```
 
 ## 🔧 Configuration
@@ -63,7 +63,7 @@ Invoke-RestMethod http://localhost:8787/status -Headers $headers
 
 ```json
 {
-  "port": 8787,
+  "port": 8790,
   "authToken": "your-secure-password",
   "allowedIPs": [],
   "allowedSubnet": "192.168.1.*",
@@ -186,7 +186,7 @@ X-Auth: your-password
 New-NetFirewallRule `
   -DisplayName "Monitor Server" `
   -Direction Inbound `
-  -LocalPort 8787 `
+  -LocalPort 8790 `
   -Protocol TCP `
   -Action Allow
 ```
@@ -220,7 +220,7 @@ Unregister-ScheduledTask -TaskName "MonitorAgent" -Confirm:$false
 Logs are in `agent.log`:
 
 ```
-[2026-02-16 12:34:56] Server started on port 8787
+[2026-02-16 12:34:56] Server started on port 8790
 [2026-02-16 12:35:00] Request from 192.168.1.100: GET /status
 [2026-02-16 12:35:05] Config reloaded
 [2026-02-16 12:36:00] NVIDIA SMI detected: True
@@ -244,7 +244,7 @@ Move-Item agent.log "agent-$(Get-Date -Format 'yyyyMMdd').log"
 
 ```powershell
 # Zkontroluj že port není používán
-Get-NetTCPConnection -LocalPort 8787
+Get-NetTCPConnection -LocalPort 8790
 
 # Spusť jako Administrator
 Start-Process pwsh -Verb RunAs
@@ -294,8 +294,8 @@ Install agent on each PC and add all in client configuration:
 ```json
 {
   "Clients": [
-    { "host": "192.168.1.100", "port": 8787, "password": "pass1" },
-    { "host": "192.168.1.101", "port": 8787, "password": "pass2" }
+    { "host": "192.168.1.100", "port": 8790, "password": "pass1" },
+    { "host": "192.168.1.101", "port": 8790, "password": "pass2" }
   ]
 }
 ```

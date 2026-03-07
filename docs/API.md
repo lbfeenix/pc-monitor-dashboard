@@ -5,7 +5,7 @@ REST API documentation for PC Monitor Dashboard.
 ## Base URL
 
 ```
-http://localhost:8787
+http://localhost:8790
 ```
 
 ## Authentication
@@ -26,7 +26,7 @@ Returns current system information.
 
 ```http
 GET /status HTTP/1.1
-Host: localhost:8787
+Host: localhost:8790
 X-Auth: your-password
 Content-Type: application/json
 ```
@@ -121,7 +121,7 @@ Sets data update interval on server.
 
 ```http
 POST /updateInterval HTTP/1.1
-Host: localhost:8787
+Host: localhost:8790
 X-Auth: your-password
 Content-Type: application/json
 
@@ -259,14 +259,14 @@ Future versions will be available at:
 # Get status
 curl -H "X-Auth: your-password" \
      -H "Content-Type: application/json" \
-     http://localhost:8787/status
+     http://localhost:8790/status
 
 # Update interval
 curl -X POST \
      -H "X-Auth: your-password" \
      -H "Content-Type: application/json" \
      -d '{"interval": 5}' \
-     http://localhost:8787/updateInterval
+     http://localhost:8790/updateInterval
 ```
 
 ### PowerShell
@@ -277,11 +277,11 @@ $headers = @{
     "X-Auth" = "your-password"
     "Content-Type" = "application/json"
 }
-Invoke-RestMethod -Uri "http://localhost:8787/status" -Headers $headers
+Invoke-RestMethod -Uri "http://localhost:8790/status" -Headers $headers
 
 # Update interval
 $body = @{ interval = 5 } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://localhost:8787/updateInterval" `
+Invoke-RestMethod -Uri "http://localhost:8790/updateInterval" `
                   -Method Post `
                   -Headers $headers `
                   -Body $body
@@ -291,7 +291,7 @@ Invoke-RestMethod -Uri "http://localhost:8787/updateInterval" `
 
 ```javascript
 // Get status
-const response = await fetch('http://localhost:8787/status', {
+const response = await fetch('http://localhost:8790/status', {
   headers: {
     'X-Auth': 'your-password',
     'Content-Type': 'application/json'
@@ -300,7 +300,7 @@ const response = await fetch('http://localhost:8787/status', {
 const data = await response.json();
 
 // Update interval
-await fetch('http://localhost:8787/updateInterval', {
+await fetch('http://localhost:8790/updateInterval', {
   method: 'POST',
   headers: {
     'X-Auth': 'your-password',

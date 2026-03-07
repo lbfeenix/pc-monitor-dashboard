@@ -5,6 +5,11 @@
     "loading": "Wird geladen...",
     "loadingConfig": "Konfiguration wird geladen...",
     "noData": "Keine Daten verfügbar",
+    "noDataConfig": "Keine Konfigurationsdaten verfügbar",
+    "showMoreInformations": "Weitere Informationen anzeigen",
+    "showLessInformations": "Weniger Informationen anzeigen",
+    "showChart": "Diagramm anzeigen",
+    "hideChart": "Diagramm ausblenden",
     "title": "PC-Monitor",
     "copyright": "© 2024 PC Monitoring Dashboard. Alle Rechte vorbehalten. Entwickelt von <0>Ladislav Brychta</0>. Quellcode auf <1>GitHub</1> verfügbar."
   },
@@ -15,9 +20,10 @@
   "config": {
     "hostname": "Hostname",
     "operationSystem": "Betriebssystem",
-    "timestamp": "Zeitstempel"
+    "timestampData": "Zeit der Datenerfassung",
+    "timestampServer": "Zeit der Serverantwort"
   },
-  "data": {
+  "metricTitle": {
     "cpu": "CPU",
     "disk": "Festplatte",
     "gpu": "GPU",
@@ -130,8 +136,10 @@
     }
   },
   "settings": {
-    "intervalSecondsDynamic": "Aktualisierungsintervall",
-    "toggleRefreshInterval": "Aktualisierungsintervall umschalten",
+    "intervalSecondsDynamic": "Dynamisches Datenaktualisierungsintervall",
+    "intervalSecondsStatic": "Statisches Datenaktualisierungsintervall",
+    "toggleRefreshIntervalDynamic": "Dynamisches Datenaktualisierungsintervall umschalten",
+    "toggleRefreshIntervalStatic": "Statisches Datenaktualisierungsintervall umschalten",
     "toggleLanguage": "Sprache umschalten",
     "toggleTheme": "Thema wechseln",
     "lightMode": "Heller Modus",

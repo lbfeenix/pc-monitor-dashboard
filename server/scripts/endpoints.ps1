@@ -63,7 +63,13 @@ function Handle-Endpoint {
             $response.ContentLength64 = $buffer.Length
             $response.OutputStream.Write($buffer, 0, $buffer.Length)
             $response.OutputStream.Close()
-            Start-Process powershell -ArgumentList "-ExecutionPolicy Bypass -File `"$PSCommandPath`""
+
+            $agentScriptPath = $Global:AgentScriptPath
+            if ([string]::IsNullOrWhiteSpace($agentScriptPath) -or -not (Test-Path $agentScriptPath)) {
+                $agentScriptPath = Join-Path $PSScriptRoot "agent.ps1"
+            }
+
+            Start-Process powershell -ArgumentList "-ExecutionPolicy Bypass -File `"$agentScriptPath`""
             return $true  # signals termination
         }
 

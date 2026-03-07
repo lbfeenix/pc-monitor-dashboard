@@ -79,8 +79,9 @@ const SystemCard = ({
 							<MetricCard
 								key={key}
 								type={key}
-								index={0}
-								title={t(`data.${key}`)}
+								metricIndex={0}
+								clientIndex={clientIndex}
+								title={t(`metricTitle.${key}`)}
 								details={details}
 							/>
 						);
@@ -98,8 +99,9 @@ const SystemCard = ({
 								<MetricCard
 									key={`${key}-${i}`}
 									type={key}
-									index={i}
-									title={`${t(`data.${key}`)}${value.length > 1 ? ` ${i + 1}` : ''}`}
+									metricIndex={i}
+									clientIndex={clientIndex}
+									title={`${t(`metricTitle.${key}`)}${value.length > 1 ? ` ${i + 1}` : ''}`}
 									details={details}
 								/>
 							);

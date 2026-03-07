@@ -2,23 +2,43 @@ import { useState, useEffect } from 'react';
 import { ConfigContext } from './ConfigContext';
 import { TConfigContextValue, TConfigData } from '../types';
 
+const DEFAULT_INTERVAL_SECONDS_DYNAMIC = 2;
+const DEFAULT_INTERVAL_SECONDS_STATIC = 60;
+
+const normalizeInterval = (value: unknown, fallback: number): number => {
+	const parsed = typeof value === 'number' ? value : Number(value);
+	return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 /**
  * ConfigProvider - Manages application configuration and update interval
  * Loads config once and shares it across the app via Context API
  */
 export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
-	const [intervalSecondsDynamic, setIntervalSecondsDynamic] = useState<number>(2);
+	const [intervalSecondsDynamic, setIntervalSecondsDynamic] = useState<number>(DEFAULT_INTERVAL_SECONDS_DYNAMIC);
+	const [intervalSecondsStatic, setIntervalSecondsStatic] = useState<number>(DEFAULT_INTERVAL_SECONDS_STATIC);
 	const [data, setData] = useState<TConfigData | null>(null);
 	const [loading, setLoading] = useState<boolean>(true);
 	const [error, setError] = useState<string | boolean>(false);
 
-	const checkBeforeLoadConfigSetIntervalSecondsDynamic = (interval: number) => {
-		if (interval === intervalSecondsDynamic) return; // No change
-		setIntervalSecondsDynamic(interval);
-	};
-
 	// Load config and interval on mount
 	useEffect(() => {
+		const applyIntervals = (configData?: TConfigData) => {
+			const savedDynamicInterval = localStorage.getItem('intervalSecondsDynamic');
+			const savedStaticInterval = localStorage.getItem('intervalSecondsStatic');
+
+			const resolvedDynamic = savedDynamicInterval !== null
+				? normalizeInterval(savedDynamicInterval, DEFAULT_INTERVAL_SECONDS_DYNAMIC)
+				: normalizeInterval(configData?.intervalSecondsDynamic, DEFAULT_INTERVAL_SECONDS_DYNAMIC);
+
+			const resolvedStatic = savedStaticInterval !== null
+				? normalizeInterval(savedStaticInterval, DEFAULT_INTERVAL_SECONDS_STATIC)
+				: normalizeInterval(configData?.intervalSecondsStatic, DEFAULT_INTERVAL_SECONDS_STATIC);
+
+			setIntervalSecondsDynamic(resolvedDynamic);
+			setIntervalSecondsStatic(resolvedStatic);
+		};
+
 		const loadConfig = async () => {
 			setLoading(true);
 			setError(false);
@@ -31,24 +51,13 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 				}
 				const configData = await response.json();
 				setData(configData);
-
-				// Check localStorage first
-				// Set interval: localStorage > config.json > default (2)
-				const savedInterval = localStorage.getItem('intervalSecondsDynamic');
-				if (savedInterval) {
-					checkBeforeLoadConfigSetIntervalSecondsDynamic(Number(savedInterval) || 2);
-				} else {
-					checkBeforeLoadConfigSetIntervalSecondsDynamic(configData.intervalSecondsDynamic || 2);
-				}
+				applyIntervals(configData);
 			} catch (err) {
 				console.error('Failed to load config:', err);
 				setError(err instanceof Error ? err.message : 'Unknown error');
-				
-				// Try to use saved interval even if config fails
-				const savedInterval = localStorage.getItem('intervalSecondsDynamic');
-				if (savedInterval) {
-					checkBeforeLoadConfigSetIntervalSecondsDynamic(Number(savedInterval) || 2);
-				}
+
+				// Try to use saved intervals even if config fails
+				applyIntervals();
 			} finally {
 				setLoading(false);
 			}
@@ -57,15 +66,25 @@ export const ConfigProvider = ({ children }: { children: React.ReactNode }) => {
 		loadConfig();
 	}, []);
 
-	const handleIntervalChange = (interval: number) => {
-		if (interval === intervalSecondsDynamic) return; // No change
-		setIntervalSecondsDynamic(interval);
-		localStorage.setItem('intervalSecondsDynamic', interval.toString());
+	const handleDynamicIntervalChange = (interval: number) => {
+		const normalizedInterval = normalizeInterval(interval, DEFAULT_INTERVAL_SECONDS_DYNAMIC);
+		if (normalizedInterval === intervalSecondsDynamic) return; // No change
+		setIntervalSecondsDynamic(normalizedInterval);
+		localStorage.setItem('intervalSecondsDynamic', normalizedInterval.toString());
+	};
+
+	const handleStaticIntervalChange = (interval: number) => {
+		const normalizedInterval = normalizeInterval(interval, DEFAULT_INTERVAL_SECONDS_STATIC);
+		if (normalizedInterval === intervalSecondsStatic) return; // No change
+		setIntervalSecondsStatic(normalizedInterval);
+		localStorage.setItem('intervalSecondsStatic', normalizedInterval.toString());
 	};
 
 	const value: TConfigContextValue = {
 		intervalSecondsDynamic,
-		setIntervalSecondsDynamic: handleIntervalChange,
+		setIntervalSecondsDynamic: handleDynamicIntervalChange,
+		intervalSecondsStatic,
+		setIntervalSecondsStatic: handleStaticIntervalChange,
 		data,
 		loading,
 		error,

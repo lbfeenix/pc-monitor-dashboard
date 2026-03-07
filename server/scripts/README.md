@@ -6,10 +6,10 @@ PowerShell monitoring scripts for collecting system information.
 
 ### agent.ps1
 Main HTTP server script that:
-- Listens on configured port (default: 8787)
+- Listens on configured port (default: 8790)
 - Processes HTTP requests
 - Caches system data
-- Implements authentication via `X-Auth` header
+- Implements authentication via `X-Auth` header (for GET also supports `?auth=` query)
 - Supports CORS for development
 
 ### endpoints.ps1
@@ -64,7 +64,7 @@ cd server/scripts
 .\agent.ps1
 ```
 
-Server will run on `http://localhost:8787` (or as configured).
+Server will run on `http://localhost:8790` (or as configured).
 
 ### Launch as Service
 
@@ -93,7 +93,7 @@ notepad config.json
 
 ```json
 {
-  "port": 8787,
+  "port": 8790,
   "authToken": "your-secure-password",
   "allowedIPs": [],
   "allowedSubnet": "192.168.1.*",
@@ -125,6 +125,9 @@ Returns cached system data.
 
 **Headers:**
 - `X-Auth: password` - Required authentication
+
+**Alternative auth for browser polling:**
+- Query parameter `?auth=password` (supported for GET endpoints)
 
 **Response:**
 ```json
@@ -169,7 +172,9 @@ Safely restarts server (requires authentication).
 ## 🔒 Security
 
 ### Authentication
-All endpoints require `X-Auth` header:
+For maximum compatibility:
+- `POST` endpoints require `X-Auth` header
+- `GET` endpoints accept either `X-Auth` header or `?auth=` query parameter
 
 ```http
 X-Auth: your-password
@@ -200,18 +205,24 @@ For production **ALWAYS** set specific origin:
 Logs are written to `agent.log`:
 
 ```
-[2026-02-16 12:34:56] Server started on port 8787
+[2026-02-16 12:34:56] Server started on port 8790
 [2026-02-16 12:35:00] Request from 192.168.1.100: GET /status
 [2026-02-16 12:35:05] Config reloaded
 ```
 
 ## 🐛 Troubleshooting
 
+### Add rule into firewall
+
+```powershell
+New-NetFirewallRule -DisplayName "Dashboard 8790" -Direction Inbound -Protocol TCP -LocalPort 8790 -Action Allow
+```
+
 ### Port already in use
 
 ```powershell
 # Find process on port
-Get-NetTCPConnection -LocalPort 8787 | Select-Object OwningProcess
+Get-NetTCPConnection -LocalPort 8790 | Select-Object OwningProcess
 
 # Terminate process
 Stop-Process -Id <PID>
@@ -224,6 +235,12 @@ Run PowerShell as Administrator:
 Start-Process pwsh -Verb RunAs
 cd C:\path\to\dashboard\server\scripts
 .\agent.ps1
+```
+
+Or grant URL ACL once (then non-admin launch works):
+```powershell
+# Run once in elevated PowerShell
+netsh http add urlacl url=http://+:8790/ user="$env:USERDOMAIN\$env:USERNAME"
 ```
 
 ### NVIDIA GPU not detected

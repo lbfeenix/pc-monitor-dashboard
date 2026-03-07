@@ -71,6 +71,8 @@ export type TConfigData = {
 export type TConfigContextValue = {
 	intervalSecondsDynamic: number;
 	setIntervalSecondsDynamic: (interval: number) => void;
+	intervalSecondsStatic: number;
+	setIntervalSecondsStatic: (interval: number) => void;
 	data: TConfigData | null;
 	loading: boolean;
 	error: string | boolean;
@@ -104,7 +106,7 @@ export type TMetricDetail = {
 	value: string;
 };
 
-export type TMetricCardPrimary = Record<string, string[]>;
+export type TMetricCardHeaderData = Record<string, string | undefined>;
 
 /**
  * Single point in historical data with timestamp

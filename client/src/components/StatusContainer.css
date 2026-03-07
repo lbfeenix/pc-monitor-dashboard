@@ -13,31 +13,31 @@
 
 .status-badge.online {
   background-color: rgba(76, 175, 80, 0.15);
-  color: #4caf50;
+  color: var(--success-color);
   border: 1px solid rgba(76, 175, 80, 0.3);
 
   .fa-solid.fa-circle {
-    color: #4caf50;
+    color: var(--success-color);
   }
 }
 
 .status-badge.offline {
   background-color: rgba(244, 67, 54, 0.15);
-  color: #f44336;
+  color: var(--error-color);
   border: 1px solid rgba(244, 67, 54, 0.3);
 
   .fa-solid.fa-circle {
-    color: #f44336;
+    color: var(--error-color);
   }
 }
 
 .status-badge.stale {
   background-color: rgba(255, 152, 0, 0.15);
-  color: #ff9800;
+  color: var(--warning-color);
   border: 1px solid rgba(255, 152, 0, 0.3);
 
   .fa-solid.fa-circle {
-    color: #ff9800;
+    color: var(--warning-color);
   }
 }
 
@@ -68,13 +68,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 23px;
+  height: 23px;
+  padding: 5px;
   border-radius: 50%;
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
   background-color: var(--button-bg);
+  opacity: 0.5;
   cursor: help;
+}
+
+.diagnostics-warning-icon.important {
+  opacity: 1;
+}
+
+.diagnostics-warning-content > b:first-of-type {
+  display: block;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 @media (max-width: 768px) {
@@ -82,7 +95,6 @@
     align-items: flex-start;
   }
 }
-
 
 .system-timestamp {
   margin: 0;

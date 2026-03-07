@@ -76,8 +76,8 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 		: null;
 
 	const tooltipContent = (
-		<div>
-			<b>{t('status.diagnosticsTitle')}</b><hr />
+		<div className="diagnostics-warning-content">
+			<b>{t('status.diagnosticsTitle')}</b>
 			{collectionDurationMs !== null && (
 				<div>{t('status.diagnosticsCollection')}: <b>{Math.round(collectionDurationMs)}ms</b></div>
 			)}
@@ -90,12 +90,14 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 		</div>
 	);
 
+	const isDiagnosticsWarning = collectionDurationMs !== null && collectionDurationMs > 1000;
+
 	return (
 		<div className="system-status-container">
 			<div className="system-status-row">
 				<Tippy content={tooltipContent}>
-					<span className="diagnostics-warning-icon" aria-label={t('status.diagnosticsTitle')}>
-						<i className="fa-solid fa-triangle-exclamation"></i>
+					<span className={`diagnostics-warning-icon ${isDiagnosticsWarning ? 'important' : ''}`}>
+						<i className={`fa-solid ${isDiagnosticsWarning ? 'fa-triangle-exclamation' : 'fa-circle-info'}`}></i>
 					</span>
 				</Tippy>
 				<span className={`status-badge ${status}`}>
@@ -103,7 +105,7 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 				</span>
 			</div>
 			<p className="system-timestamp">
-				{t('config.timestamp')}: {new Date(timestampData).toLocaleString()}
+				{t('config.timestampData')}: {new Date(timestampData).toLocaleString()}
 			</p>
 		</div>
 	);

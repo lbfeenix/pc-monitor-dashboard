@@ -26,7 +26,7 @@ notepad config.json
 **Minimální config:**
 ```json
 {
-  "port": 8787,
+  "port": 8790,
   "authToken": "test123",
   "enableCORS": true,
   "allowedOrigin": "*"
@@ -55,7 +55,7 @@ notepad public/config.json
   "Clients": [
     {
       "host": "localhost",
-      "port": 8787,
+      "port": 8790,
       "password": "test123"
     }
   ]
@@ -103,7 +103,7 @@ cd C:\path\to\dashboard\server\scripts
 ```
 
 ### Client won't connect
-1. Check that server is running: `http://localhost:8787/status`
+1. Check that server is running: `http://localhost:8790/status`
 2. Verify `client/public/config.json`
 3. Check password in `X-Auth` header
 

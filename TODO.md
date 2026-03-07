@@ -9,13 +9,13 @@
 
 ## 🐛 Bugs
 
-- [ ] None currently
+- [ ] Better opening/closing animation and space of extended data in metric card
+- [ ] Storing opening chart and extended for more independent PCs
+- [ ] Removing nvidiaIndex and interfaceIndex from /static request if possible
 
 ## 🔧 Improvements
 
-- [ ] Add empty entry into history or graph when data are not available for preserving timeline
 - [ ] Add unit tests for hardware modules (hardware-static.ps1, hardware-smart.ps1, hardware-dynamic.ps1)
-- [ ] Add retry logic with exponential backoff when error occured
 
 ## 📝 Documentation
 
@@ -34,6 +34,9 @@
 
 ## ✅ Completed
 
+- [x] Correct data in charts for all metric cards
+- [x] Add empty entry into history or graph when data are not available for preserving timeline
+- [x] Add retry logic with exponential backoff when error occured
 - [x] Improve error handling in Monitor.tsx
 - [x] Hold historical data and display in charts (use a library like Chart.js or Recharts)
 - [x] Optimize data update performance

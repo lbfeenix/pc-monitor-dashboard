@@ -5,6 +5,11 @@
     "loading": "Načítání...",
     "loadingConfig": "Načítání konfigurace...",
     "noData": "Žádná data k dispozici",
+    "noDataConfig": "Žádná konfigurační data k dispozici",
+    "showMoreInformations": "Zobrazit více informací",
+    "showLessInformations": "Zobrazit méně informací",
+    "showChart": "Zobrazit graf",
+    "hideChart": "Skrýt graf",
     "title": "PC Monitor",
     "copyright": "© 2024 PC Monitoring Dashboard. Všechna práva vyhrazena. Vyvinul <0>Ladislav Brychta</0>. Zdrojový kód dostupný na <1>GitHub</1>."
   },
@@ -15,9 +20,10 @@
   "config": {
     "hostname": "Název počítače",
     "operationSystem": "Operační systém",
-    "timestamp": "Čas"
+    "timestampData": "Čas sběru dat",
+    "timestampServer": "Čas odpovědi serveru"
   },
-  "data": {
+  "metricTitle": {
     "cpu": "CPU",
     "disk": "Disk",
     "gpu": "GPU",
@@ -130,8 +136,10 @@
     }
   },
   "settings": {
-    "intervalSecondsDynamic": "Interval aktualizace",
-    "toggleRefreshInterval": "Přepnout interval aktualizace",
+    "intervalSecondsDynamic": "Interval aktualizace dynamických dat",
+    "intervalSecondsStatic": "Interval aktualizace statických dat",
+    "toggleRefreshIntervalDynamic": "Přepnout interval aktualizace dynamických dat",
+    "toggleRefreshIntervalStatic": "Přepnout interval aktualizace statických dat",
     "toggleLanguage": "Přepnout jazyk",
     "toggleTheme": "Přepnout téma",
     "lightMode": "Světlý režim",

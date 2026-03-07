@@ -1,4 +1,5 @@
 import { useHistory } from '../../context/useHistory';
+import { useConfig } from '../../context/useConfig';
 import { useEffect, useState } from 'react';
 import type { THistoryDataPoint } from '../../types';
 import './HistoryChart.css';
@@ -14,36 +15,63 @@ import './HistoryChart.css';
  */
 
 type HistoryChartProps = {
+	metricIndex: number;
 	clientIndex: number;
 	metricPath: string;  // e.g., "data.cpuUsage" or "data.ramUsage"
 	showHeader?: boolean;
+	showGapsAsDots?: boolean;
 	title?: string;
 	maxPoints?: number;
 	height?: number;
 };
 
-export const HistoryChart = ({ 
+export const HistoryChart = ({
+	metricIndex,
 	clientIndex, 
 	metricPath,
 	showHeader = true,
+	showGapsAsDots = false,
 	title = 'History Chart',
 	maxPoints = 60,
 	height = 150 
 }: HistoryChartProps) => {
 	const { getHistory } = useHistory();
-	const [chartData, setChartData] = useState<{ time: Date; value: number }[]>([]);
+	const { intervalSecondsDynamic } = useConfig();
+	const [chartData, setChartData] = useState<{ time: Date; value: number | null }[]>([]);
 
 	useEffect(() => {
 		// Update chart data every second
 		const updateChart = () => {
 			const history = getHistory(clientIndex, maxPoints);
-			
-			const formatted = history
-				.map((point: THistoryDataPoint) => ({
-					time: new Date(point.timestampData),
-					value: extractMetricValue(point, metricPath)
-				}))
-				.filter(item => item.value !== null && !isNaN(item.value));
+			const slotMs = Math.max(250, intervalSecondsDynamic * 1000);
+			const historyTimestamps = history.map(p => p.timestampData).sort((a, b) => a - b);
+			const totalSlots = Math.max(1, maxPoints);
+			const latestTs = historyTimestamps.length > 0 ? historyTimestamps[historyTimestamps.length - 1] : Date.now();
+			const lastSlotTs = Math.floor(latestTs / slotMs) * slotMs;
+			const firstSlotTs = lastSlotTs - (totalSlots - 1) * slotMs;
+
+			// For each slot, find the closest history point within ±slotMs/2
+			const slotValues: (number | null)[] = [];
+			for (let i = 0; i < totalSlots; i++) {
+				const slotCenter = firstSlotTs + i * slotMs;
+				let best: { value: number; dt: number; ts: number } | undefined = undefined;
+				history.forEach((point: THistoryDataPoint) => {
+					const value = extractMetricValue(point, metricPath, metricIndex);
+					if (value === null || Number.isNaN(value)) return;
+					const dt = Math.abs(point.timestampData - slotCenter);
+					if (dt <= slotMs) {
+						if (!best || dt < best.dt || (dt === best.dt && point.timestampData > best.ts)) {
+							best = { value, dt, ts: point.timestampData };
+						}
+					}
+				});
+				slotValues.push(best !== undefined ? (best as { value: number; dt: number; ts: number }).value : null);
+			}
+
+			const formatted = slotValues.map((value, index) => ({
+				time: new Date(firstSlotTs + index * slotMs),
+				value,
+			}));
 
 			setChartData(formatted);
 		};
@@ -55,69 +83,98 @@ export const HistoryChart = ({
 		const interval = setInterval(updateChart, 1000);
 
 		return () => clearInterval(interval);
-	}, [clientIndex, metricPath, maxPoints, getHistory]);
+	}, [metricIndex, clientIndex, metricPath, maxPoints, getHistory, intervalSecondsDynamic]);
 
 	/**
 	 * Extract nested metric value from data point
 	 * e.g., "data.cpuUsage" -> point.data.data.cpuUsage
 	 */
-	const extractMetricValue = (point: THistoryDataPoint, path: string): number => {
+	const extractMetricValue = (point: THistoryDataPoint, path: string, metricIndex: number): number | null => {
 		const parts = path.split('.');
 		let value: any = point.data;
 		
 		for (const part of parts) {
 			value = value?.[part];
+
+			if (Array.isArray(value)) { // If we encounter an array, use metricIndex to select the correct item
+				value = value[metricIndex]
+			}
 		}
 		
-		return typeof value === 'number' ? value : 0;
+		return typeof value === 'number' && Number.isFinite(value) ? value : null;
 	};
 
 	/**
 	 * Calculate min/max for scaling
 	 */
-	const getMinMax = () => {
-		if (chartData.length === 0) return { min: 0, max: 100 };
-		
-		const values = chartData.map(d => d.value);
-		const min = Math.min(...values);
-		const max = Math.max(...values);
-		
-		// Add 10% padding
-		const padding = (max - min) * 0.1;
-		return { 
-			min: Math.max(0, min - padding), 
-			max: max + padding 
-		};
-	};
+	const getMinMax = () => ({ min: 0, max: 100 });
 
 	/**
 	 * Convert data point to SVG coordinates
 	 */
-	const getPoint = (index: number, value: number, width: number, height: number) => {
+	const getPoint = (index: number, value: number, width: number, heightValue: number) => {
 		const { min, max } = getMinMax();
 		const x = (index / (chartData.length - 1 || 1)) * width;
-		const y = height - ((value - min) / (max - min || 1)) * height;
+		const y = heightValue - ((value - min) / (max - min || 1)) * heightValue;
 		return { x, y };
 	};
 
 	/**
-	 * Generate SVG path from data points
+	 * Generate SVG paths from continuous data segments (break on null values)
 	 */
-	const generatePath = (width: number, height: number): string => {
-		if (chartData.length === 0) return '';
-		
-		const points = chartData.map((d, i) => getPoint(i, d.value, width, height));
-		
-		let path = `M ${points[0].x} ${points[0].y}`;
-		for (let i = 1; i < points.length; i++) {
-			path += ` L ${points[i].x} ${points[i].y}`;
+	const generateLinePaths = (width: number, heightValue: number): string[] => {
+		const paths: string[] = [];
+		let currentSegment: { x: number; y: number }[] = [];
+
+		chartData.forEach((dataPoint, index) => {
+			if (dataPoint.value === null) {
+				if (currentSegment.length > 0) {
+					const segmentPath = currentSegment
+						.map((point, pointIndex) => `${pointIndex === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+						.join(' ');
+					paths.push(segmentPath);
+					currentSegment = [];
+				}
+				return;
+			}
+
+			currentSegment.push(getPoint(index, dataPoint.value, width, heightValue));
+		});
+
+		if (currentSegment.length > 0) {
+			const segmentPath = currentSegment
+				.map((point, pointIndex) => `${pointIndex === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+				.join(' ');
+			paths.push(segmentPath);
 		}
-		
-		return path;
+
+		return paths;
+	};
+
+	const getGapBoundaryDots = (width: number, heightValue: number): { x: number; y: number }[] => {
+		const dots: { x: number; y: number }[] = [];
+
+		chartData.forEach((dataPoint, index) => {
+			if (dataPoint.value === null) {
+				return;
+			}
+
+			const previousIsNull = index > 0 && chartData[index - 1]?.value === null;
+			const nextIsNull = index < chartData.length - 1 && chartData[index + 1]?.value === null;
+
+			if (previousIsNull || nextIsNull) {
+				dots.push(getPoint(index, dataPoint.value, width, heightValue));
+			}
+		});
+
+		return dots;
 	};
 
 	const { min, max } = getMinMax();
-	const currentValue = chartData.length > 0 ? chartData[chartData.length - 1].value : null;
+	const currentValue = [...chartData].reverse().find(point => point.value !== null)?.value ?? null;
+	const dataPointsCount = chartData.filter(point => point.value !== null).length;
+	const linePaths = generateLinePaths(400, height);
+	const gapBoundaryDots = showGapsAsDots ? getGapBoundaryDots(400, height) : [];
 
 	return (
 		<div className="history-chart">
@@ -129,7 +186,7 @@ export const HistoryChart = ({
 			</div>}
 			
 			<div className="history-chart-body" style={{ height: `${height}px` }}>
-				{chartData.length === 0 ? (
+				{linePaths.length === 0 ? (
 					<div className="no-data">Waiting for data...</div>
 				) : (
 					<svg 
@@ -143,27 +200,33 @@ export const HistoryChart = ({
 							stroke="#e0e0e0" strokeWidth="1" strokeDasharray="5,5" />
 						
 						{/* Chart line */}
-						<path
-							d={generatePath(400, height)}
-							fill="none"
-							stroke="var(--color-primary, #4285f4)"
-							strokeWidth="2"
-							vectorEffect="non-scaling-stroke"
-						/>
-						
-						{/* Fill area under line */}
-						<path
-							d={`${generatePath(400, height)} L 400 ${height} L 0 ${height} Z`}
-							fill="var(--color-primary, #4285f4)"
-							opacity="0.1"
-						/>
+						{linePaths.map((path, index) => (
+							<path
+								key={`segment-${index}`}
+								d={path}
+								fill="none"
+								stroke="var(--color-primary, #4285f4)"
+								strokeWidth="2"
+								vectorEffect="non-scaling-stroke"
+							/>
+						))}
+
+						{gapBoundaryDots.map((dot, index) => (
+							<circle
+								key={`gap-dot-${index}`}
+								cx={dot.x}
+								cy={dot.y}
+								r={2.5}
+								fill="var(--color-primary, #4285f4)"
+							/>
+						))}
 					</svg>
 				)}
 			</div>
 			
 			<div className="history-chart-footer">
 				<span className="min-value">{min.toFixed(1)}</span>
-				<span className="data-points">{chartData.length} points</span>
+				<span className="data-points">{dataPointsCount} points</span>
 				<span className="max-value">{max.toFixed(1)}</span>
 			</div>
 		</div>

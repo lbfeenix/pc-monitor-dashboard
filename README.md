@@ -74,7 +74,7 @@ The client will be available at `http://localhost:5173`
 Configuration in `server/config.json`:
 ```json
 {
-  "port": 8787,
+  "port": 8790,
   "authToken": "your-secure-password",
   "intervalSecondsDynamic": 2
 }
@@ -89,7 +89,7 @@ Configuration files are stored in `client/public/config.json`:
   "Clients": [
     {
       "host": "localhost",
-      "port": 8787,
+      "port": 8790,
       "password": "your-password"
     }
   ]

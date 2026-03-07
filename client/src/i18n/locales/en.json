@@ -6,6 +6,10 @@
     "loadingConfig": "Loading configuration...",
     "noData": "No data available",
     "noDataConfig": "No configuration data available",
+    "showMoreInformations": "Show more informations",
+    "showLessInformations": "Show less informations",
+    "showChart": "Show chart",
+    "hideChart": "Hide chart",
     "title": "PC Monitor",
     "copyright": "© 2024 PC Monitoring Dashboard. All rights reserved. Developed by <0>Ladislav Brychta</0>. Source code available on <1>GitHub</1>."
   },
@@ -16,9 +20,10 @@
   "config": {
     "hostname": "Hostname",
     "operationSystem": "Operating System",
-    "timestamp": "Time"
+    "timestampData": "Time of data collection",
+    "timestampServer": "Time of server response"
   },
-  "data": {
+  "metricTitle": {
     "cpu": "CPU",
     "disk": "Disk",
     "gpu": "GPU",
@@ -131,8 +136,10 @@
     }
   },
   "settings": {
-    "intervalSecondsDynamic": "Refresh Interval",
-    "toggleRefreshInterval": "Toggle refresh interval",
+    "intervalSecondsDynamic": "Dynamic Data Refresh Interval",
+    "intervalSecondsStatic": "Static Data Refresh Interval",
+    "toggleRefreshIntervalDynamic": "Toggle Dynamic Data Refresh Interval",
+    "toggleRefreshIntervalStatic": "Toggle Static Data Refresh Interval",
     "toggleLanguage": "Toggle language",
     "toggleTheme": "Toggle theme",
     "lightMode": "Light mode",

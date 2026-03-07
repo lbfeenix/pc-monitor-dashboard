@@ -68,7 +68,7 @@ client/
   "Clients": [
     {
       "host": "localhost",
-      "port": 8787,
+      "port": 8790,
       "password": "your-password"
     }
   ]
@@ -78,7 +78,7 @@ client/
 ### Environment Variables
 Create `.env` file for local settings:
 ```env
-VITE_API_URL=http://localhost:8787
+VITE_API_URL=http://localhost:8790
 ```
 
 ## 📦 Dependencies

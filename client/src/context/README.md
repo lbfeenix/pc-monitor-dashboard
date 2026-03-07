@@ -41,7 +41,7 @@ Provider je zaregistrován v `main.tsx` jako root wrapper:
     {
       "host": "localhost",
       "password": "your-password-here",
-      "port": 8787
+      "port": 8790
     }
   ]
 }

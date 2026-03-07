@@ -28,13 +28,13 @@
 }
 
 .number-to-percent.success {
-  color: #4caf50;
+  color: var(--success-color);
 }
 
 .number-to-percent.warning {
-  color: #ff9800;
+  color: var(--warning-color);
 }
 
 .number-to-percent.error {
-  color: #f44336;
+  color: var(--error-color);
 }

@@ -7,7 +7,7 @@
 	"logFile": "agent.log",
 	"logTrimBatchSize": 100,
 	"maxLogEntries": 500,
-	"port": 8787,
+	"port": 8790,
 	"intervalSecondsConfig": 60,
 	"intervalSecondsDynamic": 2,
 	"intervalSecondsStatic": 60

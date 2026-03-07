@@ -11,6 +11,8 @@
   --link-color: #646cff;
   --link-hover: #747bff;
   --error-color: #d32f2f;
+  --warning-color: #f08820;
+  --success-color: #66bb6a;
   --tooltip-bg: #333333;
   --tooltip-text: #ffffff;
   color-scheme: light;
@@ -29,6 +31,8 @@
   --link-color: #646cff;
   --link-hover: #535bf2;
   --error-color: #f44336;
+  --warning-color: #ff9800;
+  --success-color: #4caf50;
   --tooltip-bg: #f3f3f3;
   --tooltip-text: #1f1f1f;
   color-scheme: dark;
@@ -47,6 +51,8 @@
     --link-color: #646cff;
     --link-hover: #747bff;
     --error-color: #d32f2f;
+    --warning-color: #f08820;
+    --success-color: #66bb6a;
     --tooltip-bg: #333333;
     --tooltip-text: #ffffff;
     color-scheme: light;
@@ -66,6 +72,8 @@
     --link-color: #646cff;
     --link-hover: #535bf2;
     --error-color: #f44336;
+    --warning-color: #ff9800;
+    --success-color: #4caf50;
     --tooltip-bg: #f3f3f3;
     --tooltip-text: #1f1f1f;
     color-scheme: dark;

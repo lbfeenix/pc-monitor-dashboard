@@ -12,9 +12,7 @@ import type {
 	TStaticMonitorData,
 } from '../types.ts';
 import './Monitor.css';
-import MonitorFirstMessages from "./MonitorFirstMessages.tsx";
-
-const STATIC_REFRESH_SECONDS = 60;
+import StatusMessage from "./StatusMessage.tsx";
 
 const isObjectRecord = (value: unknown): value is TEndpointObject => (
 	typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -77,10 +75,13 @@ const mergeMonitorPayload = (staticPayload?: TStaticMonitorData, dynamicPayload?
  * Manages data fetching and displays system cards
  */
 const Monitor = () => {
-	const { data: config, error: errorConfig, loading: loadingConfig, intervalSecondsDynamic } = useConfig();
-	const staticRefreshSeconds = (config?.intervalSecondsStatic && config.intervalSecondsStatic > 0)
-		? config.intervalSecondsStatic
-		: STATIC_REFRESH_SECONDS;
+	const {
+		data: config,
+		error: errorConfig,
+		loading: loadingConfig,
+		intervalSecondsDynamic,
+		intervalSecondsStatic,
+	} = useConfig();
 	const { addDataPoint } = useHistory();
 	const { addDiagnosticsPoint } = useDiagnostics();
 	const [clients, setClients] = useState<TConfigDataClient[]>();
@@ -91,6 +92,12 @@ const Monitor = () => {
 	const [errors, setErrors] = useState<(string | boolean)[]>();
 	const prevIntervalRef = useRef<number | undefined>(undefined);
 	const staticDataRef = useRef<TStaticMonitorData[] | undefined>(undefined);
+	const dynamicTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout> | undefined>>([]);
+	const staticTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout> | undefined>>([]);
+	const dynamicConsecutiveErrorsRef = useRef<number[]>([]);
+	const staticConsecutiveErrorsRef = useRef<number[]>([]);
+	const dynamicBackoffRef = useRef<boolean[]>([]);
+	const staticBackoffRef = useRef<boolean[]>([]);
 
 	// Extract clients from config when it loads
 	useEffect(() => {
@@ -118,7 +125,7 @@ const Monitor = () => {
 		});
 	}, [clients, staticData, dynamicData]);
 
-	const fetchStaticData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
+	const fetchStaticData = async ({ host, port, password, index }: TConfigDataClient & { index: number }): Promise<boolean> => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -126,12 +133,8 @@ const Monitor = () => {
 		});
 
 		try {
-			const response = await fetch(`http://${host}:${port}/static`, {
+			const response = await fetch(`http://${host}:${port}/static?auth=${encodeURIComponent(password)}`, {
 				method: 'GET',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-Auth': password,
-				},
 			});
 
 			if (!response.ok) {
@@ -149,12 +152,14 @@ const Monitor = () => {
 				newError[index] = false;
 				return newError;
 			});
+			return true;
 		} catch (err) {
 			setErrors(prev => {
 				const newError = [...(prev || [])];
 				newError[index] = err instanceof Error ? err.message : 'Unknown error occurred';
 				return newError;
 			});
+			return false;
 		} finally {
 			setLoadings(prev => {
 				const newLoading = [...(prev || [])];
@@ -164,7 +169,7 @@ const Monitor = () => {
 		}
 	};
 
-	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }) => {
+	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }): Promise<boolean> => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -172,12 +177,8 @@ const Monitor = () => {
 		});
 		
 		try {
-			const response = await fetch(`http://${host}:${port}/status`, {
+			const response = await fetch(`http://${host}:${port}/status?auth=${encodeURIComponent(password)}`, {
 				method: 'GET',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-Auth': password,
-				},
 			});
 			
 			if (!response.ok) {
@@ -203,12 +204,14 @@ const Monitor = () => {
 				newError[index] = false;
 				return newError;
 			});
+			return true;
 		} catch (err) {
 			setErrors(prev => {
 				const newError = [...(prev || [])];
 				newError[index] = err instanceof Error ? err.message : 'Unknown error occurred';
 				return newError;
 			});
+			return false;
 		} finally {
 			setLoadings(prev => {
 				const newLoading = [...(prev || [])];
@@ -221,23 +224,92 @@ const Monitor = () => {
 	useEffect(() => {
 		if (!clients) return;
 
-		clients.forEach((client, index) => {
-			fetchStaticData({ ...client, index }).finally(() => {
-				fetchNewData({ ...client, index });
+		let disposed = false;
+
+		const clearTimeouts = (timeouts: Array<ReturnType<typeof setTimeout> | undefined>) => {
+			timeouts.forEach(timeoutId => {
+				if (timeoutId !== undefined) {
+					clearTimeout(timeoutId);
+				}
 			});
+		};
+
+		const ensurePollingState = (index: number) => {
+			if (dynamicConsecutiveErrorsRef.current[index] === undefined) {
+				dynamicConsecutiveErrorsRef.current[index] = 0;
+			}
+			if (staticConsecutiveErrorsRef.current[index] === undefined) {
+				staticConsecutiveErrorsRef.current[index] = 0;
+			}
+			if (dynamicBackoffRef.current[index] === undefined) {
+				dynamicBackoffRef.current[index] = false;
+			}
+			if (staticBackoffRef.current[index] === undefined) {
+				staticBackoffRef.current[index] = false;
+			}
+		};
+
+		const getNextDelayMs = (seconds: number, isBackoff: boolean) => {
+			const multiplier = isBackoff ? 10 : 1;
+			return seconds * multiplier * 1000;
+		};
+
+		const scheduleDynamicPoll = (index: number, delayMs: number) => {
+			dynamicTimeoutsRef.current[index] = setTimeout(async () => {
+				if (disposed) return;
+
+				const client = clients[index];
+				if (!client) return;
+
+				const isSuccess = await fetchNewData({ ...client, index });
+				if (disposed) return;
+
+				if (isSuccess) {
+					dynamicConsecutiveErrorsRef.current[index] = 0;
+					dynamicBackoffRef.current[index] = false;
+				} else {
+					dynamicConsecutiveErrorsRef.current[index] += 1;
+					if (dynamicConsecutiveErrorsRef.current[index] >= 2) {
+						dynamicBackoffRef.current[index] = true;
+					}
+				}
+
+				scheduleDynamicPoll(index, getNextDelayMs(intervalSecondsDynamic, dynamicBackoffRef.current[index]));
+			}, delayMs);
+		};
+
+		const scheduleStaticPoll = (index: number, delayMs: number) => {
+			staticTimeoutsRef.current[index] = setTimeout(async () => {
+				if (disposed) return;
+
+				const client = clients[index];
+				if (!client) return;
+
+				const isSuccess = await fetchStaticData({ ...client, index });
+				if (disposed) return;
+
+				if (isSuccess) {
+					staticConsecutiveErrorsRef.current[index] = 0;
+					staticBackoffRef.current[index] = false;
+				} else {
+					staticConsecutiveErrorsRef.current[index] += 1;
+					if (staticConsecutiveErrorsRef.current[index] >= 2) {
+						staticBackoffRef.current[index] = true;
+					}
+				}
+
+				scheduleStaticPoll(index, getNextDelayMs(intervalSecondsStatic, staticBackoffRef.current[index]));
+			}, delayMs);
+		};
+
+		clearTimeouts(dynamicTimeoutsRef.current);
+		clearTimeouts(staticTimeoutsRef.current);
+
+		clients.forEach((_, index) => {
+			ensurePollingState(index);
+			scheduleStaticPoll(index, 0);
+			scheduleDynamicPoll(index, 0);
 		});
-
-		const statusInterval = setInterval(() => {
-			clients.forEach((client, index) => {
-				fetchNewData({ ...client, index });
-			});
-		}, intervalSecondsDynamic * 1000);
-
-		const staticInterval = setInterval(() => {
-			clients.forEach((client, index) => {
-				fetchStaticData({ ...client, index });
-			});
-		}, staticRefreshSeconds * 1000);
 
 		// Send interval to servers only when it actually changes (not on initial mount)
 		if (prevIntervalRef.current !== undefined && prevIntervalRef.current !== intervalSecondsDynamic) {
@@ -248,10 +320,11 @@ const Monitor = () => {
 		prevIntervalRef.current = intervalSecondsDynamic;
 
 		return () => {
-			clearInterval(statusInterval);
-			clearInterval(staticInterval);
+			disposed = true;
+			clearTimeouts(dynamicTimeoutsRef.current);
+			clearTimeouts(staticTimeoutsRef.current);
 		};
-	}, [clients, intervalSecondsDynamic, staticRefreshSeconds]);
+	}, [clients, intervalSecondsDynamic, intervalSecondsStatic]);
 
 	const postRefreshInterval = async ({ host, port, password, index, interval }: TConfigDataClient & { index: number, interval: number }) => {
 		try {
@@ -279,7 +352,7 @@ const Monitor = () => {
 
 	return (
 		<div className="monitor">
-			<MonitorFirstMessages config={config} data={data} loadings={loadings} errors={errors} loadingConfig={loadingConfig} errorConfig={errorConfig} />
+			<StatusMessage config={config} data={data} loadings={loadings} errors={errors} loadingConfig={loadingConfig} errorConfig={errorConfig} />
 			<div className="systems-container">
 				{data && data?.map((entry, index) => (
 					<SystemCard

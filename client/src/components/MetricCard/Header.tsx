@@ -1,5 +1,5 @@
 import './Header.css';
-import { MetricCardConfig, MetricCardPrimary } from '../MetricCardConfig';
+import { MetricCardConfig, MetricCardHeaderPrimary, MetricCardHeaderSecondary } from '../MetricCardConfig';
 import { TMetricDetail } from '../../types';
 import { getColorClass } from '../../helpers/getColorClass';
 import Tippy from '@tippyjs/react';
@@ -9,33 +9,34 @@ interface IHeader {
 	title: string;
 	type: string;
 	details: TMetricDetail[];
+	showChart: boolean;
+	onShowChart: (e: React.MouseEvent) => void;
 }
 
 /**
  * Extract primary from various value formats
  */
-const extractprimary = (details: TMetricDetail[], primary: string[]): { label: string; value: number | null }[] => {
-	return primary.map(primaryKey => {
-		const detail = details.find(detail => detail.label === primaryKey);
-		const value = detail ? detail.value : null;
-		if (typeof value === 'number') return { label: primaryKey, value };
-		if (typeof value === 'string') {
-			const parsed = parseFloat(value);
-			return isNaN(parsed) ? { label: primaryKey, value: null } : { label: primaryKey, value: parsed };
-		}
-		return { label: primaryKey, value: null };
-	});
+const extractHeaderData = (details: TMetricDetail[], key: string | undefined): number | null => {
+	if (!key) return null;
+	const detail = details.find(detail => detail.label === key);
+	const value = detail ? detail.value : null;
+	if (typeof value === 'number') return value;
+	if (typeof value === 'string') {
+		const parsed = parseFloat(value);
+		return isNaN(parsed) ? null : parsed;
+	}
+	return null;
 };
 
 /**
  * Header component displays a single metric header with optional progress bar and color-coded primary
  * It is used inside MetricCard to separate header logic from details rendering
  */
-const Header = ({ title, type, details }: IHeader) => {
+const Header = ({ title, type, details, showChart, onShowChart }: IHeader) => {
 	const { t } = useTranslation();
 	let titleArr = [title];
-	const primaryEntries = extractprimary(details, MetricCardPrimary[type] || []);
-	const primaryProgressValue = primaryEntries[primaryEntries.length - 1]?.value ?? 0;
+	const primaryValue = extractHeaderData(details, MetricCardHeaderPrimary[type]);
+	const secondaryValue = extractHeaderData(details, MetricCardHeaderSecondary[type]);
 
 	switch (type) {
 		case 'disk':
@@ -56,19 +57,26 @@ const Header = ({ title, type, details }: IHeader) => {
 		<>
 			<div className="metric-header">
 				<h3 className="metric-title">{titleArr.join(' - ').trim()}</h3>
-				{primaryEntries.map((entry, index) => (
-					<Tippy content={t(`metric.${type}.${entry.label}`)} key={index}>
-						<span className={`metric-primary ${index === primaryEntries.length - 1 ? getColorClass(entry.value!) : ''}`}>
-							{MetricCardConfig[type]?.[entry.label]?.transform?.({ value: entry.value }) ?? entry.value}
+				{MetricCardHeaderSecondary[type] && (
+					<Tippy content={t(`metric.${type}.${MetricCardHeaderSecondary[type]}`)}>
+						<span className="metric-primary">
+							{MetricCardConfig[type]?.[MetricCardHeaderSecondary[type]]?.transform?.({ value: secondaryValue }) ?? secondaryValue}
 						</span>
 					</Tippy>
-				))}
+				)}
+				{MetricCardHeaderPrimary[type] && (
+					<Tippy content={t(`metric.${type}.${MetricCardHeaderPrimary[type]}`)}>
+						<span className={`metric-primary ${getColorClass(primaryValue!)}`}>
+							{MetricCardConfig[type]?.[MetricCardHeaderPrimary[type]]?.transform?.({ value: primaryValue }) ?? primaryValue}
+						</span>
+					</Tippy>
+				)}
 			</div>
+			<Tippy content={showChart ? t('app.hideChart') : t('app.showChart')}>
+				<i className={`metric-toggle fa-solid fa-toggle-${showChart ? 'on' : 'off'}`} onClick={onShowChart}></i>
+			</Tippy>
 			<div className="progress-bar-container">
-				<div 
-					className={`progress-bar ${getColorClass(primaryProgressValue)}`}
-					style={{ width: `${Math.min(primaryProgressValue, 100)}%` }}
-				></div>
+				<div className={`progress-bar ${getColorClass(primaryValue!)}`} style={{ width: `${Math.min(primaryValue!, 100)}%` }}></div>
 			</div>
 		</>
 	);
