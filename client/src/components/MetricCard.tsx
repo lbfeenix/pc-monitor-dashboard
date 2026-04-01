@@ -37,7 +37,7 @@ const MetricCard = ({ title, type, metricIndex, clientIndex, details }: IMetricC
 			const stored = localStorage.getItem(STORAGE_KEY_EXTENDED);
 			if (stored) {
 				const allStates = JSON.parse(stored);
-				return allStates[type]?.[metricIndex] ?? false;
+				return allStates[clientIndex]?.[type]?.[metricIndex] ?? false;
 			}
 			return false;
 		} catch {
@@ -63,10 +63,13 @@ const MetricCard = ({ title, type, metricIndex, clientIndex, details }: IMetricC
 		try {
 			const stored = localStorage.getItem(STORAGE_KEY_EXTENDED);
 			const allStates = stored ? JSON.parse(stored) : {};
-			if (!Array.isArray(allStates[type])) {
-				allStates[type] = [];
+			if (!Array.isArray(allStates[clientIndex])) {
+				allStates[clientIndex] = {};
 			}
-			allStates[type][metricIndex] = showExtended;
+			if (!Array.isArray(allStates[clientIndex][type])) {
+				allStates[clientIndex][type] = [];
+			}
+			allStates[clientIndex][type][metricIndex] = showExtended;
 			localStorage.setItem(STORAGE_KEY_EXTENDED, JSON.stringify(allStates));
 		} catch (error) {
 			console.error('Failed to save metric card state to localStorage:', error);
@@ -78,10 +81,13 @@ const MetricCard = ({ title, type, metricIndex, clientIndex, details }: IMetricC
 		try {
 			const stored = localStorage.getItem(STORAGE_KEY_CHART);
 			const allStates = stored ? JSON.parse(stored) : {};
-			if (!Array.isArray(allStates[type])) {
-				allStates[type] = [];
+			if (!Array.isArray(allStates[clientIndex])) {
+				allStates[clientIndex] = {};
 			}
-			allStates[type][metricIndex] = showChart;
+			if (!Array.isArray(allStates[clientIndex][type])) {
+				allStates[clientIndex][type] = [];
+			}
+			allStates[clientIndex][type][metricIndex] = showChart;
 			localStorage.setItem(STORAGE_KEY_CHART, JSON.stringify(allStates));
 		} catch (error) {
 			console.error('Failed to save metric card chart state to localStorage:', error);

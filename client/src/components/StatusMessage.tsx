@@ -58,13 +58,11 @@ const StatusMessage = ({ config, data, loadings, errors, loadingConfig, errorCon
 				</div>
 			)}
 			{!loadingConfig && !errorConfig && !isConfigEmpty && isDataEmpty && config?.clients?.map((client, index) => (
-				<>
-					<div key={index} className={`status-message ${getClassNameForStatus(index)}`}>
-						<i className={getIconForStatus(index)}></i>
-						{client.host}:{client.port}
-						{errors && errors[index] ? ` ${t('app.error')}: ${errors[index]}` : loadings && loadings[index] ? ` ${t('app.loading')}` : t('app.noData')}
-					</div>
-				</>
+				<div key={index} className={`status-message ${getClassNameForStatus(index)}`}>
+					<i className={getIconForStatus(index)}></i>
+					{client.host}:{client.port}
+					{errors && errors[index] ? ` ${t('app.error')}: ${errors[index]}` : loadings && loadings[index] ? ` ${t('app.loading')}` : t('app.noData')}
+				</div>
 			))}
 		</>
 	);

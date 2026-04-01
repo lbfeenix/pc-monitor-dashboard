@@ -64,7 +64,7 @@
   gap: 8px;
 }
 
-.diagnostics-warning-icon {
+.diagnostics-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,11 +79,16 @@
   cursor: help;
 }
 
-.diagnostics-warning-icon.important {
+.diagnostics-icon.important {
   opacity: 1;
 }
 
-.diagnostics-warning-content > b:first-of-type {
+a.diagnostics-icon:hover {
+  cursor: pointer;
+  opacity: 1;
+}
+
+.diagnostics-content > b:first-of-type {
   display: block;
   padding-bottom: 4px;
   margin-bottom: 4px;

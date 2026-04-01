@@ -153,6 +153,7 @@
     "offline": "Offline",
     "stale": "Veraltet",
     "loading": "Lädt",
+    "restartServerTooltip": "Klicken Sie hier, um den Server neu zu starten und neue Diagnosedaten zu sammeln",
     "diagnosticsTitle": "Diagnose",
     "diagnosticsCollection": "Erfassungsdauer",
     "diagnosticsSlowestSection": "Langsamster Abschnitt",

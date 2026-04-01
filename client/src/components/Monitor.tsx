@@ -355,7 +355,7 @@ const Monitor = () => {
 			<StatusMessage config={config} data={data} loadings={loadings} errors={errors} loadingConfig={loadingConfig} errorConfig={errorConfig} />
 			<div className="systems-container">
 				{data && data?.map((entry, index) => (
-					<SystemCard
+					!!entry && <SystemCard
 						key={index}
 						clientIndex={index}
 						hostname={entry.hostname}

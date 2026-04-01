@@ -153,6 +153,7 @@
     "offline": "Offline",
     "stale": "Stale",
     "loading": "Loading",
+    "restartServerTooltip": "Click to restart the server and collect new diagnostics data",
     "diagnosticsTitle": "Diagnostics",
     "diagnosticsCollection": "Collection duration",
     "diagnosticsSlowestSection": "Slowest section",

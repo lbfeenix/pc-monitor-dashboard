@@ -143,7 +143,7 @@ function Update-HardwareData {
         
         # Get current disk space from PSDrive
         $psDriveData = @{}
-        Get-PSDrive -PSProvider FileSystem | Where-Object {$null -ne $_.Free} | ForEach-Object {
+        Get-PSDrive -PSProvider FileSystem | Where-Object { $null -ne $_.Free -and $_.Name -match '^[A-Z]$' } | ForEach-Object {
             $psDriveData[$_.Name] = @{
                 used = $_.Used
                 free = $_.Free

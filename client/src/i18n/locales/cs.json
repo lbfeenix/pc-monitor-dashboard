@@ -153,6 +153,7 @@
     "offline": "Offline",
     "stale": "Zastaralé",
     "loading": "Načítání",
+    "restartServerTooltip": "Klikněte pro restartování serveru a sběr nových diagnostických dat",
     "diagnosticsTitle": "Diagnostika",
     "diagnosticsCollection": "Doba sběru",
     "diagnosticsSlowestSection": "Nejpomalejší sekce",

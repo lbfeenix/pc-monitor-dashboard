@@ -312,7 +312,7 @@ function Update-StaticInfo {
         
         # Build complete disk structures with all fields
         $logicalDisks = @()
-        Get-PSDrive -PSProvider FileSystem | Where-Object {$null -ne $_.Free} | ForEach-Object {
+        Get-PSDrive -PSProvider FileSystem | Where-Object { $null -ne $_.Free -and $_.Name -match '^[A-Z]$' } | ForEach-Object {
             $disk = @{
                 name = $_.Name
                 description = $_.Description

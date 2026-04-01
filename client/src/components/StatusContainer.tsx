@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Tippy from '@tippyjs/react';
 import { useDiagnostics } from '../context/useDiagnostics';
 import type { TEndpointObject } from '../types';
+import { useConfig } from '../context/useConfig';
 
 type StatusType = 'online' | 'offline' | 'stale' | 'loading';
 
@@ -47,6 +48,7 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 	const { t } = useTranslation();
 	const { getDiagnosticsHistory } = useDiagnostics();
 	const [lastServerTime, setLastServerTime] = useState<string>(timestampServer);
+	const { data: config } = useConfig();
 
 	useEffect(() => {
 		setLastServerTime(timestampServer);
@@ -76,7 +78,7 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 		: null;
 
 	const tooltipContent = (
-		<div className="diagnostics-warning-content">
+		<div className="diagnostics-content">
 			<b>{t('status.diagnosticsTitle')}</b>
 			{collectionDurationMs !== null && (
 				<div>{t('status.diagnosticsCollection')}: <b>{Math.round(collectionDurationMs)}ms</b></div>
@@ -92,11 +94,34 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 
 	const isDiagnosticsWarning = collectionDurationMs !== null && collectionDurationMs > 1000;
 
+	const restartServer = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
+		e.preventDefault();
+
+		const { host = '', port = '', password = '' } = config?.clients?.[clientIndex] || {};
+
+		fetch(`http://${host}:${port}/restart?auth=${encodeURIComponent(password)}`, { method: 'GET' })
+			.then(response => {
+				if (!response.ok) {
+					throw new Error('Failed to restart server');
+				}
+
+				console.log('Server restarted successfully');
+			})
+			.catch(error => {
+				console.error('Error restarting server:', error);
+			});
+	};
+
 	return (
 		<div className="system-status-container">
 			<div className="system-status-row">
+				<Tippy content={t('status.restartServerTooltip')}>
+					<a className="diagnostics-icon" onClick={restartServer}>
+						<i className="fa-solid fa-rotate"></i>
+					</a>
+				</Tippy>
 				<Tippy content={tooltipContent}>
-					<span className={`diagnostics-warning-icon ${isDiagnosticsWarning ? 'important' : ''}`}>
+					<span className={`diagnostics-icon ${isDiagnosticsWarning ? 'important' : ''}`}>
 						<i className={`fa-solid ${isDiagnosticsWarning ? 'fa-triangle-exclamation' : 'fa-circle-info'}`}></i>
 					</span>
 				</Tippy>

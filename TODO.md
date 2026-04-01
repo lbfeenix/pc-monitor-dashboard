@@ -9,8 +9,9 @@
 
 ## 🐛 Bugs
 
+- [ ] Display servers by config not by data for possibility restart server
+- [ ] Wrong CPU frequency - is not updated or is without boost
 - [ ] Better opening/closing animation and space of extended data in metric card
-- [ ] Storing opening chart and extended for more independent PCs
 - [ ] Removing nvidiaIndex and interfaceIndex from /static request if possible
 
 ## 🔧 Improvements
@@ -34,6 +35,8 @@
 
 ## ✅ Completed
 
+- [x] Adding restart server button
+- [x] Storing opening chart and extended for more independent PCs
 - [x] Correct data in charts for all metric cards
 - [x] Add empty entry into history or graph when data are not available for preserving timeline
 - [x] Add retry logic with exponential backoff when error occured
