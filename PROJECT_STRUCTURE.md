@@ -25,9 +25,10 @@ dashboard/
 │   │   ├── App.css
 │   │   ├── main.jsx
 │   │   └── index.css
-│   ├── public/
-│   │   ├── config.json               # Configuration (git-ignored)
-│   │   └── config.example.json       # Example configuration
+│   ├── public/                       # Public assets
+│   ├── config.json                   # Private configuration (git-ignored)
+│   ├── config.example.json           # Example configuration
+│   ├── dashboard-api.mjs             # Local API gateway
 │   ├── index.html
 │   ├── package.json
 │   ├── package-lock.json
@@ -38,7 +39,7 @@ dashboard/
 ├── server/                           # PowerShell Backend
 │   ├── scripts/                      # PowerShell scripts
 │   │   ├── README.md                 # Where to put your scripts
-│   │   ├── Start-Server.ps1          # HTTP server (to be added)
+│   │   ├── agent.ps1                 # HTTP agent
 │   │   └── Monitor.ps1               # Monitoring functions (to be added)
 │   ├── modules/                      # PowerShell modules
 │   ├── tests/                        # Tests
@@ -54,7 +55,7 @@ dashboard/
 ### 1. Copy Your PowerShell Scripts
 ```powershell
 # Copy your existing PowerShell scripts to:
-server/scripts/Start-Server.ps1
+server/scripts/agent.ps1
 server/scripts/Monitor.ps1
 # and any other scripts you have
 ```
@@ -68,7 +69,7 @@ npm run dev
 
 ### 3. Update Configuration
 ```bash
-# Edit client/public/config.json with your settings
+# Edit client/config.json with your settings
 ```
 
 ### 4. Git Initialization (if not done)
@@ -80,7 +81,7 @@ git commit -m "Reorganize project to monorepo structure"
 ## Git Status Check
 
 The following are git-ignored (won't be committed):
-- `client/public/config.json` (sensitive data)
+- `client/config.json` (sensitive data)
 - `client/node_modules/` (dependencies)
 - `client/dist/` (build output)
 - `server/logs/` (log files)

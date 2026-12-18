@@ -33,7 +33,7 @@ Provider je zaregistrován v `main.tsx` jako root wrapper:
 
 ### Konfigurační soubor
 
-`/public/config.json`:
+`client/config.json` (private server configuration):
 ```json
 {
   "intervalSecondsDynamic": 2,
@@ -79,7 +79,6 @@ type TConfigData = {
 type TConfigDataClient = {
   host: string;
   port: number;
-  password: string;
 };
 ```
 
@@ -236,9 +235,9 @@ const DataFetcher = () => {
       // Fetch data from configured clients
       for (const client of config.clients) {
         const response = await fetch(
-          `http://${client.host}:${client.port}/status`,
+          `/api/clients/${index}/status`,
           {
-            headers: { 'X-Auth': client.password }
+            headers: { 'X-Dashboard-Request': '1' }
           }
         );
         // Process response...
@@ -259,7 +258,7 @@ const DataFetcher = () => {
 
 ### ✅ Načítání konfigurace
 - Automatické načtení při startu aplikace
-- Fetch z `/public/config.json`
+- Fetch z `/api/config`
 - Graceful error handling
 
 ### ✅ Persistentní interval

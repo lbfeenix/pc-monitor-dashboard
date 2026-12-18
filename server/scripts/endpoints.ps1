@@ -14,6 +14,18 @@ function Handle-Endpoint {
         [string]$remoteIP
     )
     
+    $path = $request.Url.AbsolutePath
+    $allowedMethods = switch ($path) {
+        { $_ -in '/status', '/static', '/health' } { @('GET') }
+        { $_ -in '/restart', '/shutdown' } { @('POST') }
+        '/config' { @('GET', 'POST') }
+    }
+    if ($allowedMethods -and $request.HttpMethod -notin $allowedMethods) {
+        $response.StatusCode = 405
+        $response.Headers.Add('Allow', ($allowedMethods -join ', '))
+        return $false
+    }
+
     switch ($request.Url.AbsolutePath) {
 
         "/status" {
@@ -32,7 +44,7 @@ function Handle-Endpoint {
 
         "/static" {
             $response.ContentType = "application/json"
-            $json = $Global:StaticInfo | ConvertTo-Json -Depth 3
+            $json = $Global:StaticInfo | ConvertTo-Json -Depth 6
             $buffer = [System.Text.Encoding]::UTF8.GetBytes($json)
             $response.ContentLength64 = $buffer.Length
             $response.OutputStream.Write($buffer, 0, $buffer.Length)
@@ -58,18 +70,12 @@ function Handle-Endpoint {
 
         "/restart" {
             Write-Log "Restart requested from $remoteIP"
+            $response.StatusCode = 202
             $response.ContentType = "text/plain"
             $buffer = [System.Text.Encoding]::UTF8.GetBytes("Restarting")
             $response.ContentLength64 = $buffer.Length
             $response.OutputStream.Write($buffer, 0, $buffer.Length)
-            $response.OutputStream.Close()
-
-            $agentScriptPath = $Global:AgentScriptPath
-            if ([string]::IsNullOrWhiteSpace($agentScriptPath) -or -not (Test-Path $agentScriptPath)) {
-                $agentScriptPath = Join-Path $PSScriptRoot "agent.ps1"
-            }
-
-            Start-Process powershell -ArgumentList "-ExecutionPolicy Bypass -File `"$agentScriptPath`""
+            $Global:RestartRequested = $true
             return $true  # signals termination
         }
 
@@ -90,7 +96,7 @@ function Handle-Endpoint {
                     logTrimBatchSize = $Global:logTrimBatchSize
                     logFile = $Global:logFile
                 }
-                $json = $configData | ConvertTo-Json -Depth 3
+                $json = $configData | ConvertTo-Json -Depth 6
                 $buffer = [System.Text.Encoding]::UTF8.GetBytes($json)
                 $response.ContentLength64 = $buffer.Length
                 $response.OutputStream.Write($buffer, 0, $buffer.Length)
@@ -98,70 +104,29 @@ function Handle-Endpoint {
             elseif ($request.HttpMethod -eq "POST") {
                 # Accept new configuration
                 try {
+                    if ($request.ContentLength64 -lt 0 -or $request.ContentLength64 -gt 16384) { throw "Invalid request size." }
                     $reader = New-Object System.IO.StreamReader($request.InputStream)
                     $body = $reader.ReadToEnd()
                     $reader.Close()
                     
                     $newConfig = $body | ConvertFrom-Json
                     
-                    # Apply changes to global variables (immediate effect)
-                    if ($null -ne $newConfig.intervalSecondsDynamic) {
-                        $Global:intervalSecondsDynamic = $newConfig.intervalSecondsDynamic
-                        Write-Log "intervalSecondsDynamic changed to $($Global:intervalSecondsDynamic) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.intervalSecondsStatic) {
-                        $Global:intervalSecondsStatic = $newConfig.intervalSecondsStatic
-                        Write-Log "intervalSecondsStatic changed to $($Global:intervalSecondsStatic) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.intervalSecondsConfig) {
-                        $Global:intervalSecondsConfig = $newConfig.intervalSecondsConfig
-                        Write-Log "intervalSecondsConfig changed to $($Global:intervalSecondsConfig) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.maxLogEntries) {
-                        $Global:maxLogEntries = [int]$newConfig.maxLogEntries
-                        if ($Global:maxLogEntries -lt 1) {
-                            $Global:maxLogEntries = 500
+                    $editable = @('intervalSecondsDynamic', 'intervalSecondsStatic', 'intervalSecondsConfig', 'maxLogEntries', 'logTrimBatchSize', 'enableCORS', 'allowedOrigin', 'allowedSubnet', 'allowedIPs')
+                    $changes = @{}
+                    if ($newConfig -isnot [pscustomobject]) { throw 'Expected a JSON object.' }
+                    foreach ($property in $newConfig.PSObject.Properties) {
+                        if ($property.Name -notin $editable -or -not (Test-ConfigValue $property.Name $property.Value)) {
+                            throw "Invalid configuration field: $($property.Name)"
                         }
-                        if ($Global:logTrimBatchSize -gt $Global:maxLogEntries) {
-                            $Global:logTrimBatchSize = $Global:maxLogEntries
-                        }
-                        Write-Log "maxLogEntries changed to $($Global:maxLogEntries) from $remoteIP"
+                        $changes[$property.Name] = $property.Value
                     }
-                    if ($null -ne $newConfig.logTrimBatchSize) {
-                        $Global:logTrimBatchSize = [int]$newConfig.logTrimBatchSize
-                        if ($Global:logTrimBatchSize -lt 1) {
-                            $Global:logTrimBatchSize = 100
-                        }
-                        if ($Global:logTrimBatchSize -gt $Global:maxLogEntries) {
-                            $Global:logTrimBatchSize = $Global:maxLogEntries
-                        }
-                        Write-Log "logTrimBatchSize changed to $($Global:logTrimBatchSize) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.enableCORS) {
-                        $Global:enableCORS = $newConfig.enableCORS
-                        Write-Log "enableCORS changed to $($Global:enableCORS) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.allowedOrigin) {
-                        $Global:allowedOrigin = $newConfig.allowedOrigin
-                        Write-Log "allowedOrigin changed to $($Global:allowedOrigin) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.allowedSubnet) {
-                        $Global:allowedSubnet = $newConfig.allowedSubnet
-                        Write-Log "allowedSubnet changed to $($Global:allowedSubnet) from $remoteIP"
-                    }
-                    if ($null -ne $newConfig.allowedIPs) {
-                        $Global:allowedIPs = $newConfig.allowedIPs
-                        Write-Log "allowedIPs changed from $remoteIP"
-                    }
-                    
-                    # Save to file (persistence)
-                    $saved = Save-Config
-                    
+                    $saved = Save-Config -Changes $changes
                     $response.ContentType = "application/json"
                     if ($saved) {
                         $result = @{ success = $true; message = "Config updated successfully" }
                     } else {
-                        $result = @{ success = $false; message = "Config updated in memory but file save failed" }
+                        $response.StatusCode = 500
+                        $result = @{ success = $false; message = "Config save failed" }
                     }
                     $json = $result | ConvertTo-Json
                     $buffer = [System.Text.Encoding]::UTF8.GetBytes($json)
@@ -172,7 +137,7 @@ function Handle-Endpoint {
                     Write-Log "Config update failed: $_"
                     $response.StatusCode = 400
                     $response.ContentType = "application/json"
-                    $result = @{ success = $false; message = "Invalid JSON: $_" }
+                    $result = @{ success = $false; message = "Invalid configuration" }
                     $json = $result | ConvertTo-Json
                     $buffer = [System.Text.Encoding]::UTF8.GetBytes($json)
                     $response.ContentLength64 = $buffer.Length

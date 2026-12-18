@@ -7,7 +7,7 @@ Complete guide for setting up PC Monitor Dashboard project.
 ### System Requirements
 - **Windows 10/11** (for monitoring)
 - **PowerShell 7+** (server)
-- **Node.js 18+** (client)
+- **Node.js 20.19+ or 22.12+** (client)
 - **Git** (version control)
 
 ### Recommended
@@ -30,10 +30,10 @@ cd dashboard
 cd server
 
 # Copy your PowerShell scripts to scripts/
-# Make sure you have Start-Server.ps1
+# Make sure you have agent.ps1
 
 # Start server
-.\scripts\Start-Server.ps1
+.\scripts\agent.ps1
 ```
 
 Server will run on `http://localhost:8790`
@@ -47,14 +47,15 @@ cd client
 npm install
 
 # Create configuration file
-cp public/config.example.json public/config.json
+cp config.example.json config.json
 
 # Edit config.json with your details
 # {
-#   "IntervalSecondsDynamic": 2,
-#   "Clients": [
+#   "intervalSecondsDynamic": 2,
+#   "clients": [
 #     {
-#       "host": "localhost",
+#       "host": "127.0.0.1",
+      "scheme": "http",
 #       "port": 8790,
 #       "password": "your-password"
 #     }
@@ -77,29 +78,19 @@ Client will run on `http://localhost:5173`
 
 ### Server Configuration
 
-Edit `server/scripts/Start-Server.ps1`:
-
-```powershell
-# Server port
-$Port = 8790
-
-# Authentication password
-$Password = "your-secure-password"
-
-# CORS (for development)
-$CorsOrigin = "http://localhost:5173"
-```
+Edit `server/config.json` using `server/config.example.json` as a template. Set the port, a unique authentication token and the allowed source IPs. The default HTTP listener is local only. Remote systems should use HTTPS, or explicitly enable `allowInsecureHttp` in both configurations for a trusted isolated LAN.
 
 ### Client Configuration
 
-Edit `client/public/config.json`:
+Edit `client/config.json`:
 
 ```json
 {
-  "IntervalSecondsDynamic": 2,
-  "Clients": [
+  "intervalSecondsDynamic": 2,
+  "clients": [
     {
-      "host": "localhost",
+      "host": "127.0.0.1",
+      "scheme": "http",
       "port": 8790,
       "password": "your-password"
     }
@@ -118,22 +109,24 @@ For monitoring multiple computers:
 ```powershell
 # On each PC run
 cd server
-.\scripts\Start-Server.ps1
+.\scripts\agent.ps1
 ```
 
 ### 2. Update Client Config
 
 ```json
 {
-  "IntervalSecondsDynamic": 2,
-  "Clients": [
+  "intervalSecondsDynamic": 2,
+  "clients": [
     {
       "host": "192.168.1.100",
+      "scheme": "https",
       "port": 8790,
       "password": "pc1-password"
     },
     {
       "host": "192.168.1.101",
+      "scheme": "https",
       "port": 8790,
       "password": "pc2-password"
     }
@@ -158,8 +151,8 @@ New-NetFirewallRule `
 
 ### Development
 For development it's OK to use:
-- HTTP (not HTTPS)
-- Simple password
+- HTTP on loopback; explicitly enable legacy HTTP only for trusted isolated LANs
+- Unique authentication token
 - `localhost` or local IP
 
 ### Production
@@ -225,7 +218,7 @@ Add to `.vscode/tasks.json`:
       "label": "Start Server",
       "type": "shell",
       "command": "pwsh",
-      "args": ["-File", "server/scripts/Start-Server.ps1"],
+      "args": ["-File", "server/scripts/agent.ps1"],
       "problemMatcher": []
     },
     {
@@ -246,7 +239,7 @@ Add to `.vscode/tasks.json`:
 
 Create scheduled task in Windows:
 ```powershell
-$action = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-File C:\path\to\server\scripts\Start-Server.ps1"
+$action = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-File C:\path\to\server\scripts\agent.ps1"
 $trigger = New-ScheduledTaskTrigger -AtStartup
 Register-ScheduledTask -TaskName "MonitorServer" -Action $action -Trigger $trigger -RunLevel Highest
 ```

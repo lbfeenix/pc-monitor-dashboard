@@ -1,13 +1,15 @@
 {
 	"allowedIPs": [],
-	"allowedOrigin": "*",
-	"allowedSubnet": "192.168.1.*",
+	"allowedOrigin": "",
+	"allowedSubnet": "",
 	"authToken": "your-password-here",
-	"enableCORS": true,
+	"enableCORS": false,
 	"logFile": "agent.log",
 	"logTrimBatchSize": 100,
 	"maxLogEntries": 500,
 	"port": 8790,
+	"scheme": "http",
+	"allowInsecureHttp": false,
 	"intervalSecondsConfig": 60,
 	"intervalSecondsDynamic": 2,
 	"intervalSecondsStatic": 60

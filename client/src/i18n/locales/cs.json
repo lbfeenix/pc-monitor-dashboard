@@ -11,7 +11,7 @@
     "showChart": "Zobrazit graf",
     "hideChart": "Skrýt graf",
     "title": "PC Monitor",
-    "copyright": "© 2024 PC Monitoring Dashboard. Všechna práva vyhrazena. Vyvinul <0>Ladislav Brychta</0>. Zdrojový kód dostupný na <1>GitHub</1>."
+    "copyright": "© 2024 PC Monitoring Dashboard. Licence MIT. Vyvinul <0>Ladislav Brychta</0>. Zdrojový kód dostupný na <1>GitHub</1>."
   },
   "boolean": {
     "true": "Ano",

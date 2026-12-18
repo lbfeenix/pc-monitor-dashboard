@@ -126,8 +126,7 @@ Returns cached system data.
 **Headers:**
 - `X-Auth: password` - Required authentication
 
-**Alternative auth for browser polling:**
-- Query parameter `?auth=password` (supported for GET endpoints)
+Send authentication only in the `X-Auth` header.
 
 **Response:**
 ```json
@@ -240,8 +239,13 @@ cd C:\path\to\dashboard\server\scripts
 Or grant URL ACL once (then non-admin launch works):
 ```powershell
 # Run once in elevated PowerShell
-netsh http add urlacl url=http://+:8790/ user="$env:USERDOMAIN\$env:USERNAME"
+netsh http add urlacl url=http://127.0.0.1:8790/ user="$env:USERDOMAIN\$env:USERNAME"
+netsh http add urlacl url=http://localhost:8790/ user="$env:USERDOMAIN\$env:USERNAME"
 ```
+
+### Dashboard returns HTTP 502 on localhost
+
+Check `agent.log` for the listener startup result. If Windows denies wildcard binding, the agent tries loopback prefixes with the same HTTP/HTTPS scheme. Remote access is unavailable until the correct URL reservation is configured. If a previous interactive PowerShell session still owns the URL, stop that agent or close its PowerShell session and start the agent again. The agent closes its listener during shutdown and cancellation.
 
 ### NVIDIA GPU not detected
 
@@ -262,3 +266,16 @@ Restart-Service Winmgmt
 - [Server README](../README.md)
 - [API Documentation](../../docs/API.md)
 - [Setup Guide](../../docs/SETUP.md)
+
+## Secure listener configuration
+
+The default `scheme: "http"` binds to loopback only. For remote monitoring, set `scheme: "https"` and configure an HTTP.sys HTTPS binding using a certificate trusted by the dashboard machine. Run the following in an elevated PowerShell session after replacing the example certificate thumbprint and user with the actual values. The certificate must be in the local machine certificate store and contain the host name used by the dashboard.
+
+```powershell
+netsh http add urlacl url=https://+:8790/ user="DOMAIN\User"
+netsh http add sslcert ipport=0.0.0.0:8790 certhash=YOUR_CERTIFICATE_THUMBPRINT appid='{01234567-89ab-cdef-0123-456789abcdef}'
+```
+
+Allow the dashboard machine's IP in `allowedIPs` or configure `allowedSubnet` and restrict the Windows firewall accordingly. Leave `enableCORS` false when using the local dashboard API. Configure the matching host, port, scheme and password in `client/config.json`. A trusted isolated LAN may explicitly set `allowInsecureHttp: true` at both ends; HTTP provides no encryption. Restart the agent after changing its scheme or port.
+
+A successful `POST /restart` returns HTTP 202. The agent closes its listener before starting the replacement process. `POST /shutdown` stops the current agent. Both require the `X-Auth` header.

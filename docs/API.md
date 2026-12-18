@@ -113,20 +113,20 @@ Content-Type: application/json
 }
 ```
 
-### POST `/updateInterval`
+### POST `/config`
 
 Sets data update interval on server.
 
 #### Request
 
 ```http
-POST /updateInterval HTTP/1.1
+POST /config HTTP/1.1
 Host: localhost:8790
 X-Auth: your-password
 Content-Type: application/json
 
 {
-  "interval": 5
+  "intervalSecondsDynamic": 5
 }
 ```
 
@@ -143,7 +143,7 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "interval": 5,
+  "intervalSecondsDynamic": 5,
   "message": "Update interval set to 5 seconds"
 }
 ```
@@ -265,8 +265,8 @@ curl -H "X-Auth: your-password" \
 curl -X POST \
      -H "X-Auth: your-password" \
      -H "Content-Type: application/json" \
-     -d '{"interval": 5}' \
-     http://localhost:8790/updateInterval
+     -d '{"intervalSecondsDynamic": 5}' \
+     http://localhost:8790/config
 ```
 
 ### PowerShell
@@ -280,33 +280,26 @@ $headers = @{
 Invoke-RestMethod -Uri "http://localhost:8790/status" -Headers $headers
 
 # Update interval
-$body = @{ interval = 5 } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://localhost:8790/updateInterval" `
+$body = @{ intervalSecondsDynamic = 5 } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://localhost:8790/config" `
                   -Method Post `
                   -Headers $headers `
                   -Body $body
 ```
 
-### JavaScript (Fetch)
+### Browser dashboard API
+
+The local dashboard server manages agent credentials. Obtain client definitions with `GET /api/config` and use the client index to call monitoring endpoints. All dashboard API requests include the `X-Dashboard-Request` header.
 
 ```javascript
-// Get status
-const response = await fetch('http://localhost:8790/status', {
-  headers: {
-    'X-Auth': 'your-password',
-    'Content-Type': 'application/json'
-  }
-});
+const headers = { 'X-Dashboard-Request': '1' };
+const response = await fetch('/api/clients/0/status', { headers });
 const data = await response.json();
 
-// Update interval
-await fetch('http://localhost:8790/updateInterval', {
+await fetch('/api/clients/0/config', {
   method: 'POST',
-  headers: {
-    'X-Auth': 'your-password',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({ interval: 5 })
+  headers: { ...headers, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ intervalSecondsDynamic: 5 })
 });
 ```
 

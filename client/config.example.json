@@ -1,7 +1,9 @@
 {
 	"clients": [
 		{
-			"host": "localhost",
+			"host": "127.0.0.1",
+			"scheme": "http",
+			"allowInsecureHttp": false,
 			"password": "your-password-here",
 			"port": 8790
 		}

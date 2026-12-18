@@ -53,7 +53,6 @@ export type TDynamicMonitorData = {
 export type TConfigDataClient = {
 	host: string;
 	port: number;
-	password: string;
 };
 
 /**

@@ -120,7 +120,7 @@ Invoke-RestMethod http://localhost:8790/status -Headers $headers
 ```bash
 cd client
 npm install
-cp public/config.example.json public/config.json
+cp config.example.json config.json
 # Edit config.json - set password to match server authToken
 npm run dev
 ```
@@ -141,8 +141,8 @@ Server provides these endpoints:
 - `GET /health` - Health check
 - `GET /config` - Configuration settings
 - `POST /config` - Update configuration (update interval)
-- `GET /shutdown` - Safe server shutdown
-- `GET /restart` - Safe server restart
+- `POST /shutdown` - Safe server shutdown
+- `POST /restart` - Safe server restart
 
 ## 📊 Monitored Metrics
 
@@ -185,8 +185,8 @@ Server provides these endpoints:
 
 ### Development
 - ✅ HTTP is OK for localhost
-- ✅ Simple passwords are OK
-- ✅ CORS `"*"` is OK
+- ✅ Use a unique authentication token
+- ✅ Keep CORS disabled when using the dashboard API
 
 ### Production
 - ⚠️ Use HTTPS
@@ -211,7 +211,7 @@ This creates a Windows Scheduled Task that starts the server at system boot.
 
 ### 1. Configure Both Files
 - ✅ `server/config.json` - Server configuration
-- ✅ `client/public/config.json` - Client configuration
+- ✅ `client/config.json` - Client configuration
 
 ### 2. Test Functionality
 - ✅ Server running on port 8790
@@ -226,12 +226,12 @@ git push
 ```
 
 ### 4. (Optional) Setup for Multiple PCs
-Add more clients to `client/public/config.json`:
+Add more clients to `client/config.json`:
 ```json
 {
-  "Clients": [
-    { "host": "192.168.1.100", "port": 8790, "password": "pass1" },
-    { "host": "192.168.1.101", "port": 8790, "password": "pass2" }
+  "clients": [
+    { "host": "192.168.1.100", "scheme": "https", "port": 8790, "password": "pass1" },
+    { "host": "192.168.1.101", "scheme": "https", "port": 8790, "password": "pass2" }
   ]
 }
 ```

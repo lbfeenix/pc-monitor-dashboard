@@ -11,7 +11,7 @@
     "showChart": "Show chart",
     "hideChart": "Hide chart",
     "title": "PC Monitor",
-    "copyright": "© 2024 PC Monitoring Dashboard. All rights reserved. Developed by <0>Ladislav Brychta</0>. Source code available on <1>GitHub</1>."
+    "copyright": "© 2024 PC Monitoring Dashboard. MIT License. Developed by <0>Ladislav Brychta</0>. Source code available on <1>GitHub</1>."
   },
   "boolean": {
     "true": "Yes",

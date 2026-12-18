@@ -125,7 +125,7 @@ function Update-StaticInfo {
         }
         
         $ram = @{
-            total = $os.TotalVisibleMemorySize
+            total = $os.TotalVisibleMemorySize * 1KB
             modules = $ramModules
         }
         

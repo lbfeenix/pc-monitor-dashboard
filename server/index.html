@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,33 +7,30 @@
 </head>
 <body>
     <h1>Monitor Test</h1>
-    <div id="monitor"></div>
+    <p>For a direct local test, enable CORS for this page's origin in the agent configuration.</p>
+    <form id="monitor-form">
+        <label>Local agent token <input id="token" type="password" required autocomplete="off"></label>
+        <button type="submit">Check status</button>
+    </form>
+    <p id="monitor"></p>
     <script type="text/javascript">
-        const monitorElement = document.getElementById("monitor");
-
-        const sources = [
-            {"host": "localhost", "port": 8790, "password": "your-password-here"},
-        ];
-
-        sources.forEach((source, index) => {
-            monitorElement.innerHTML += `<p></p>`;
-        });
-
-        setInterval(() => {
-            sources.forEach((source, index) => {
-                const { host, port, password } = source;
-                if (password === "your-password-here") {
-                    monitorElement.children[index].innerText = `Source ${index + 1}: For this test, please set a valid password into sources array in index.html file.`;
-                    return;
-                }
-                fetch(`http://${host}:${port}/status`, { headers: { "X-Auth": password }})
-                .then(r => r.json())
-                .then(result => {
-                    monitorElement.children[index].innerText = `${result.hostname} > CPU: ${result.data.cpu.usedPercent}% | Freq: ${result.data.cpu.clockSpeedCurrent / 1e6} MHz | RAM: ${result.data.ram.usedPercent}%`;
-                    console.log('Monitor source:', index, 'Result:', result);
+        const form = document.getElementById('monitor-form');
+        const token = document.getElementById('token');
+        const monitor = document.getElementById('monitor');
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const response = await fetch('http://127.0.0.1:8790/status', {
+                    headers: { 'X-Auth': token.value },
+                    cache: 'no-store',
                 });
-            });
-        }, 2000);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const result = await response.json();
+                monitor.textContent = `CPU: ${result.cpu.usedPercent}% | RAM: ${result.ram.usedPercent}%`;
+            } catch (error) {
+                monitor.textContent = `Unable to read agent status: ${error.message}`;
+            }
+        });
     </script>
 </body>
 </html>

@@ -63,10 +63,10 @@ function Update-HardwareData {
         $sectionStart = Get-Date
         $os = Get-CimInstance Win32_OperatingSystem -Property FreePhysicalMemory -ErrorAction SilentlyContinue
         $ram = @{
-            total = $Global:StaticInfo.ram.total * 1KB # Convert from KB to Bytes
-            used = ($Global:StaticInfo.ram.total - $os.FreePhysicalMemory) * 1KB # Convert from KB to Bytes
+            total = $Global:StaticInfo.ram.total
+            used = ($Global:StaticInfo.ram.total - $os.FreePhysicalMemory * 1KB)
             free = $os.FreePhysicalMemory * 1KB # Convert from KB to Bytes
-            usedPercent = [math]::Round((($Global:StaticInfo.ram.total - $os.FreePhysicalMemory) / $Global:StaticInfo.ram.total) * 100, 2)
+            usedPercent = [math]::Round((($Global:StaticInfo.ram.total - $os.FreePhysicalMemory * 1KB) / $Global:StaticInfo.ram.total) * 100, 2)
             modules = $Global:StaticInfo.ram.modules
         }
         $sectionTimes['RAM'] = ((Get-Date) - $sectionStart).TotalMilliseconds
@@ -218,28 +218,25 @@ function Update-HardwareData {
 
             # Get current status and display info for all GPUs
             $gpuStatus = @{}
-            $gpuIndex = 0
-            Get-CimInstance Win32_VideoController | ForEach-Object {
-                $gpuStatus[$gpuIndex] = @{
+            Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID } | ForEach-Object {
+                $gpuStatus[$_.PNPDeviceID] = @{
                     status = $_.Status
                     currentRefreshRate = if ($_.CurrentRefreshRate) { $_.CurrentRefreshRate } else { 0 }
                     currentHorizontalResolution = if ($_.CurrentHorizontalResolution) { $_.CurrentHorizontalResolution } else { 0 }
                     currentVerticalResolution = if ($_.CurrentVerticalResolution) { $_.CurrentVerticalResolution } else { 0 }
                 }
-                $gpuIndex++
             }
 
             # Combine static info with dynamic data
-            $gpuIndex = 0
             foreach ($staticGpu in $Global:StaticInfo.gpu) {
                 $gpu = $staticGpu.Clone()
                 
                 # Add current status and display info
-                if ($gpuStatus.ContainsKey($gpuIndex)) {
-                    $gpu.status = $gpuStatus[$gpuIndex].status
-                    $gpu.currentRefreshRate = $gpuStatus[$gpuIndex].currentRefreshRate
-                    $gpu.currentHorizontalResolution = $gpuStatus[$gpuIndex].currentHorizontalResolution
-                    $gpu.currentVerticalResolution = $gpuStatus[$gpuIndex].currentVerticalResolution
+                if ($gpuStatus.ContainsKey($staticGpu.pnpDeviceId)) {
+                    $gpu.status = $gpuStatus[$staticGpu.pnpDeviceId].status
+                    $gpu.currentRefreshRate = $gpuStatus[$staticGpu.pnpDeviceId].currentRefreshRate
+                    $gpu.currentHorizontalResolution = $gpuStatus[$staticGpu.pnpDeviceId].currentHorizontalResolution
+                    $gpu.currentVerticalResolution = $gpuStatus[$staticGpu.pnpDeviceId].currentVerticalResolution
                 } else {
                     $gpu.status = "Unknown"
                     $gpu.currentRefreshRate = 0
@@ -274,7 +271,6 @@ function Update-HardwareData {
                 $gpu.Remove('nvidiaIndex')
                 
                 $gpus += $gpu
-                $gpuIndex++
             }
         }
         catch {
@@ -341,8 +337,6 @@ function Update-HardwareData {
                     $network.usedPercent = 0
                 }
                 
-                # Remove interfaceIndex from output (only needed internally)
-                $network.Remove('interfaceIndex')
                 
                 $networks += $network
             }
@@ -376,6 +370,7 @@ function Update-HardwareData {
         $gpuDynamic = @()
         foreach ($gpu in $gpus) {
             $gpuDynamic += @{
+                pnpDeviceId = $gpu.pnpDeviceId
                 usedPercent = $gpu.usedPercent
                 memoryUsed = $gpu.memoryUsed
                 memoryUsedPercent = $gpu.memoryUsedPercent
@@ -394,6 +389,8 @@ function Update-HardwareData {
         $networkDynamic = @()
         foreach ($network in $networks) {
             $networkDynamic += @{
+                interfaceIndex = $network.interfaceIndex
+                name = $network.name
                 bytesSentPerSec = $network.bytesSentPerSec
                 bytesReceivedPerSec = $network.bytesReceivedPerSec
                 totalBytesPerSec = $network.totalBytesPerSec

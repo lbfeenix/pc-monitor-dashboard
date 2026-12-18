@@ -48,3 +48,7 @@ server/temp/
 client/.env
 client/.env.local
 server/.env
+
+# Generated hardware snapshots and private dashboard backups
+server/temp_hardware.json
+client/config.json

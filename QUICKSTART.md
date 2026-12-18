@@ -22,14 +22,17 @@ Copy-Item config.example.json config.json
 # Edit config with your settings
 notepad config.json
 ```
+Replace `your-password-here` with the same unique strong token in the agent and dashboard configurations.
 
 **Minimální config:**
 ```json
 {
   "port": 8790,
-  "authToken": "test123",
-  "enableCORS": true,
-  "allowedOrigin": "*"
+  "authToken": "your-password-here",
+  "scheme": "http",
+  "allowInsecureHttp": false,
+  "enableCORS": false,
+  "allowedOrigin": ""
 }
 ```
 
@@ -42,21 +45,21 @@ cd client
 npm install
 
 # Create config
-cp public/config.example.json public/config.json
+cp config.example.json config.json
 
 # Edit config with your settings
-notepad public/config.json
+notepad config.json
 ```
 
 **Minimální config:**
 ```json
 {
-  "IntervalSecondsDynamic": 2,
-  "Clients": [
+  "intervalSecondsDynamic": 2,
+  "clients": [
     {
       "host": "localhost",
       "port": 8790,
-      "password": "test123"
+      "password": "your-password-here"
     }
   ]
 }
@@ -104,7 +107,7 @@ cd C:\path\to\dashboard\server\scripts
 
 ### Client won't connect
 1. Check that server is running: `http://localhost:8790/status`
-2. Verify `client/public/config.json`
+2. Verify `client/config.json`
 3. Check password in `X-Auth` header
 
 ### Port already in use
@@ -112,7 +115,7 @@ cd C:\path\to\dashboard\server\scripts
 # Client (change port)
 npm run dev -- --port 3000
 
-# Server (modify in Start-Server.ps1)
+# Server (modify in agent.ps1)
 $Port = 8788
 ```
 

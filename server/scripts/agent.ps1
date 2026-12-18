@@ -26,14 +26,17 @@ $Global:ConfigLastWrite = $null
 $Global:HasNvidiaSmi = $null
 
 $Global:port = 8790
+$Global:scheme = "http"
+$Global:allowInsecureHttp = $false
+$Global:intervalSecondsSmart = 10
+$Global:RestartRequested = $false
 $Global:allowedIPs = @()
-$Global:allowedSubnet = "192.168.1.*"
+$Global:allowedSubnet = ""
 $Global:authToken = ""
-$Global:enableCORS = $true
-$Global:allowedOrigin = "*"
+$Global:enableCORS = $false
+$Global:allowedOrigin = ""
 $Global:intervalSecondsDynamic = 2
 $Global:intervalSecondsStatic = 60
-$Global:intervalSecondsSmart = 10
 $Global:intervalSecondsConfig = 30
 $Global:logFile = Join-Path $ServerDir "agent.log"
 $Global:maxLogEntries = 500
@@ -49,7 +52,10 @@ $Global:LogEntriesSinceTrimCheck = 0
 . (Join-Path $ScriptDir "hardware-dynamic.ps1")
 . (Join-Path $ScriptDir "endpoints.ps1")
 
-Load-Config
+if (-not (Load-Config)) {
+    Write-Host "Invalid configuration. Agent startup aborted."
+    exit 1
+}
 Trim-LogFile
 
 # =========================
@@ -75,25 +81,34 @@ Write-Log "Gathering initial hardware data..."
 Update-HardwareData
 
 $listener = $null
-$startupPrefixes = @(
-    "http://+:$port/",
-    "http://localhost:$port/",
-    "http://127.0.0.1:$port/"
+$startupPrefixes = @()
+$remoteBindingRequested = $scheme -eq "https" -or $allowInsecureHttp
+if ($remoteBindingRequested) {
+    $startupPrefixes += @{ Prefixes = @("${scheme}://+:$port/"); IsLoopback = $false }
+}
+$startupPrefixes += @(
+    @{ Prefixes = @("${scheme}://localhost:$port/", "${scheme}://127.0.0.1:$port/"); IsLoopback = $true },
+    @{ Prefixes = @("${scheme}://localhost:$port/"); IsLoopback = $true },
+    @{ Prefixes = @("${scheme}://127.0.0.1:$port/"); IsLoopback = $true }
 )
 
 $listenerStarted = $false
 $lastStartError = $null
 $lastStartErrorMessage = "Unknown startup error."
 
-foreach ($prefix in $startupPrefixes) {
+foreach ($candidate in $startupPrefixes) {
+    $prefix = $candidate.Prefixes -join ", "
     $candidateListener = $null
     try {
         $candidateListener = New-Object System.Net.HttpListener
-        $candidateListener.Prefixes.Add($prefix)
+        foreach ($candidatePrefix in $candidate.Prefixes) { $candidateListener.Prefixes.Add($candidatePrefix) }
         $candidateListener.Start()
         $listener = $candidateListener
         $listenerStarted = $true
         Write-Log "Agent started on prefix $prefix"
+        if ($remoteBindingRequested -and $candidate.IsLoopback) {
+            Write-Log "WARNING: Remote listener unavailable; agent is listening on loopback only. Check the URL reservation to enable remote access."
+        }
         break
     }
     catch {
@@ -122,8 +137,10 @@ if (-not $listenerStarted) {
     Write-Host "Failed to start HTTP listener on port $port."
     Write-Host "Last error: $lastStartErrorMessage"
     Write-Host ""
-    Write-Host "To allow non-admin wildcard binding, run PowerShell as Administrator and execute:"
-    Write-Host "  netsh http add urlacl url=http://+:$port/ user=\"$currentUser\""
+    Write-Host "To allow non-admin binding, run PowerShell as Administrator and reserve the configured prefix:"
+    foreach ($candidatePrefix in $startupPrefixes[0].Prefixes) {
+        Write-Host "  netsh http add urlacl url=$candidatePrefix user=`"$currentUser`""
+    }
     Write-Host ""
     Write-Host "Or start this script in an elevated PowerShell session."
     exit 1
@@ -135,121 +152,130 @@ if (-not $listenerStarted) {
 $running = $true
 $lastConfigCheck = Get-Date
 
-while ($running) {
-    try {
-        # Wait for HTTP request (blocking) - first respond, then update
-        $context = $listener.GetContext()
-        $request = $context.Request
-        $response = $context.Response
+try {
+    while ($running) {
+        try {
+            # Bound each blocking wait so PowerShell can handle pipeline cancellation.
+            $pendingContext = $listener.GetContextAsync()
+            while (-not $pendingContext.Wait(250)) { }
+            $context = $pendingContext.GetAwaiter().GetResult()
+            $request = $context.Request
+            $response = $context.Response
+            $response.Headers.Add("Cache-Control", "no-store")
+            # Check config only once every x seconds
+            $timeSinceConfigUpdate = (Get-Date) - $lastConfigCheck
+            if ($timeSinceConfigUpdate.TotalSeconds -gt $Global:intervalSecondsConfig) {
+                $null = Load-Config
+                $lastConfigCheck = Get-Date
+            }
 
-        if ($enableCORS) {
-            $response.Headers.Add("Access-Control-Allow-Origin", $allowedOrigin)
-            $response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            $response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Auth")
-            $response.Headers.Add("Access-Control-Max-Age", "60") # cache preflight for 1 minute
-        }
-
-        if ($request.HttpMethod -eq "OPTIONS") {
-            $response.StatusCode = 200
-            $response.Close()
-            continue
-        }
-
-        $remoteIP = $request.RemoteEndPoint.Address.ToString()
-
-        # IP Verification
-        if (
-            ($allowedIPs -notcontains $remoteIP) -and
-            ($remoteIP -notlike $allowedSubnet) -and
-            ($remoteIP -ne "127.0.0.1") -and
-            ($remoteIP -ne "::1")
-        ) {
-            Write-Log "Not AllowedIP requested from $remoteIP"
-            $response.StatusCode = 403
-            $response.Close()
-            continue
-        }
-
-        # Token Verification
-        $authFromHeader = $request.Headers["X-Auth"]
-        $authFromQuery = $request.QueryString["auth"]
-
-        if ($request.HttpMethod -eq "GET") {
-            if ($authFromHeader -ne $authToken -and $authFromQuery -ne $authToken) {
-                Write-Log "Not X-Auth/auth requested from $remoteIP"
+            if (-not $request.IsSecureConnection -and -not $allowInsecureHttp -and -not [System.Net.IPAddress]::IsLoopback($request.RemoteEndPoint.Address)) {
                 $response.StatusCode = 403
                 $response.Close()
                 continue
             }
-        }
-        else {
-            if ($authFromHeader -ne $authToken) {
-                Write-Log "Not X-Auth requested from $remoteIP"
+
+            if ($enableCORS -and $allowedOrigin) {
+                $response.Headers.Add("Access-Control-Allow-Origin", $allowedOrigin)
+                $response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                $response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, X-Auth")
+                $response.Headers.Add("Access-Control-Max-Age", "60") # cache preflight for 1 minute
+            }
+
+            if ($request.HttpMethod -eq "OPTIONS") {
+                $response.StatusCode = 200
+                $response.Close()
+                continue
+            }
+
+            $remoteIP = $request.RemoteEndPoint.Address.ToString()
+
+            # IP Verification
+            if (
+                ($allowedIPs -notcontains $remoteIP) -and
+                ($remoteIP -notlike $allowedSubnet) -and
+                ($remoteIP -ne "127.0.0.1") -and
+                ($remoteIP -ne "::1")
+            ) {
+                Write-Log "Not AllowedIP requested from $remoteIP"
                 $response.StatusCode = 403
                 $response.Close()
                 continue
             }
-        }
 
-        # Process endpoint
-        $shouldStop = Handle-Endpoint -request $request -response $response -remoteIP $remoteIP
-        
-        if (-not $shouldStop) {
-            $response.OutputStream.Close()
+            # Require a non-empty, case-sensitive token in the header.
+            $authFromHeader = $request.Headers["X-Auth"]
+            if ([string]::IsNullOrWhiteSpace($authToken) -or $authFromHeader -cne $authToken) {
+                Write-Log "Invalid authentication from $remoteIP"
+                $response.StatusCode = 403
+                $response.Close()
+                continue
+            }
+
+            # Process endpoint
+            $shouldStop = Handle-Endpoint -request $request -response $response -remoteIP $remoteIP
+
+            $response.Close()
+
+            if ($shouldStop) {
+                $running = $false
+                continue
+            }
+
+            # Update data AFTER responding to request (but only if needed)
+            $timeSinceDynamicUpdate = (Get-Date) - $Global:LastUpdate
+            $timeSinceStaticUpdate = (Get-Date) - $Global:LastStaticUpdate
+            $timeSinceSmartUpdate = (Get-Date) - $Global:LastSmartUpdate
+
+            # Update only if more than half the interval has passed since last update
+            if ($timeSinceStaticUpdate.TotalSeconds -gt ($intervalSecondsStatic * 0.75)) {
+                Update-StaticInfo
+            }
+            if ($timeSinceSmartUpdate.TotalSeconds -gt ($intervalSecondsSmart * 0.75)) {
+                Update-SmartData
+            }
+            if ($timeSinceDynamicUpdate.TotalSeconds -gt ($intervalSecondsDynamic * 0.75)) {
+                Update-HardwareData
+            }
         }
-        
-        if ($shouldStop) {
-            $running = $false
-            continue
-        }
-        
-        # Check config only once every x seconds
-        $timeSinceConfigUpdate = (Get-Date) - $lastConfigCheck
-        if ($timeSinceConfigUpdate.TotalSeconds -gt $Global:intervalSecondsConfig) {
-            Load-Config
-            $lastConfigCheck = Get-Date
-        }
-        
-        # Update data AFTER responding to request (but only if needed)
-        $timeSinceDynamicUpdate = (Get-Date) - $Global:LastUpdate
-        $timeSinceStaticUpdate = (Get-Date) - $Global:LastStaticUpdate
-        $timeSinceSmartUpdate = (Get-Date) - $Global:LastSmartUpdate
-        
-        # Update only if more than half the interval has passed since last update
-        if ($timeSinceStaticUpdate.TotalSeconds -gt ($intervalSecondsStatic * 0.75)) {
-            Update-StaticInfo
-        }
-        if ($timeSinceSmartUpdate.TotalSeconds -gt ($intervalSecondsSmart * 0.75)) {
-            Update-SmartData
-        }
-        if ($timeSinceDynamicUpdate.TotalSeconds -gt ($intervalSecondsDynamic * 0.75)) {
-            Update-HardwareData
+        catch {
+            $listenerUnavailable = ($null -eq $listener) -or (-not $listener.IsListening)
+            $errorText = if ($null -ne $_.Exception) { $_.Exception.ToString() } else { "$_" }
+
+            if ($listenerUnavailable -or $errorText -match "Cannot access a disposed object") {
+                Write-Log "Listener is no longer available, stopping loop. Error: $errorText"
+                $running = $false
+                break
+            }
+
+            Write-Log "LOOP ERROR: $errorText"
+            if ($null -ne $response) {
+                try { $response.Close() } catch { Write-Log "Response cleanup failed." }
+            }
+            Start-Sleep -Milliseconds 200
         }
     }
-    catch {
-        $listenerUnavailable = ($null -eq $listener) -or (-not $listener.IsListening)
-        $errorText = if ($null -ne $_.Exception) { $_.Exception.ToString() } else { "$_" }
 
-        if ($listenerUnavailable -or $errorText -match "Cannot access a disposed object") {
-            Write-Log "Listener is no longer available, stopping loop. Error: $errorText"
-            $running = $false
-            break
+}
+finally {
+    if ($null -ne $listener) {
+        try {
+            $listener.Close()
         }
-
-        Write-Log "LOOP ERROR: $errorText"
-        Start-Sleep -Milliseconds 200
+        catch {
+            Write-Log "Listener cleanup error: $_"
+        }
     }
+    Write-Log "Agent stopped"
 }
 
-Write-Log "Agent stopped"
-if ($null -ne $listener) {
+if ($Global:RestartRequested) {
     try {
-        if ($listener.IsListening) {
-            $listener.Stop()
-        }
-        $listener.Close()
+        $executable = (Get-Process -Id $PID).Path
+        Start-Process -FilePath $executable -ArgumentList "-NoProfile -File `"$Global:AgentScriptPath`"" -ErrorAction Stop -WindowStyle Hidden
     }
     catch {
-        Write-Log "Listener cleanup error: $_"
+        Write-Log "Agent restart failed: $_"
+        exit 1
     }
 }

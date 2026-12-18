@@ -8,67 +8,16 @@ import type {
 	TDynamicMonitorData,
 	TEndpointObject,
 	TMonitorData,
-	TMonitorDataData,
 	TStaticMonitorData,
 } from '../types.ts';
 import './Monitor.css';
 import StatusMessage from "./StatusMessage.tsx";
+import { mergeMonitorPayload } from "../helpers/mergeMonitorPayload.ts";
 
 const isObjectRecord = (value: unknown): value is TEndpointObject => (
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 );
 
-const mergeArrayByIndex = (staticItems?: TEndpointObject[], dynamicItems?: TEndpointObject[]): TEndpointObject[] => {
-	const staticArr = staticItems ?? [];
-	const dynamicArr = dynamicItems ?? [];
-	const maxLength = Math.max(staticArr.length, dynamicArr.length);
-	const merged: TEndpointObject[] = [];
-
-	for (let i = 0; i < maxLength; i++) {
-		merged.push({
-			...(staticArr[i] ?? {}),
-			...(dynamicArr[i] ?? {}),
-		});
-	}
-
-	return merged;
-};
-
-const toMonitorDataData = (value: TEndpointObject): TMonitorDataData => value as unknown as TMonitorDataData;
-
-const mergeMonitorPayload = (staticPayload?: TStaticMonitorData, dynamicPayload?: TDynamicMonitorData): TMonitorData | null => {
-	if (!staticPayload && !dynamicPayload) {
-		return null;
-	}
-
-	const staticCpu = isObjectRecord(staticPayload?.cpu) ? staticPayload.cpu : {};
-	const staticRam = isObjectRecord(staticPayload?.ram) ? staticPayload.ram : {};
-	const staticGpu = Array.isArray(staticPayload?.gpu) ? staticPayload.gpu : [];
-	const staticNetwork = Array.isArray(staticPayload?.network) ? staticPayload.network : [];
-	const staticDisks = Array.isArray(staticPayload?.disks) ? staticPayload.disks : [];
-
-	const dynamicCpu = isObjectRecord(dynamicPayload?.cpu) ? dynamicPayload.cpu : {};
-	const dynamicRam = isObjectRecord(dynamicPayload?.ram) ? dynamicPayload.ram : {};
-	const dynamicGpu = Array.isArray(dynamicPayload?.gpu) ? dynamicPayload.gpu : [];
-	const dynamicNetwork = Array.isArray(dynamicPayload?.network) ? dynamicPayload.network : [];
-	const dynamicDisks = Array.isArray(dynamicPayload?.disk) ? dynamicPayload.disk : [];
-
-	const mergedData: TEndpointObject = {
-		cpu: { ...staticCpu, ...dynamicCpu },
-		ram: { ...staticRam, ...dynamicRam },
-		gpu: mergeArrayByIndex(staticGpu, dynamicGpu),
-		network: mergeArrayByIndex(staticNetwork, dynamicNetwork),
-		disk: mergeArrayByIndex(staticDisks, dynamicDisks),
-	};
-
-	return {
-		data: toMonitorDataData(mergedData),
-		hostname: typeof staticPayload?.hostname === 'string' ? staticPayload.hostname : 'Unknown',
-		osCaption: typeof staticPayload?.osCaption === 'string' ? staticPayload.osCaption : 'Unknown',
-		timestampData: typeof dynamicPayload?.timestampData === 'string' ? dynamicPayload.timestampData : new Date().toISOString(),
-		timestampServer: typeof dynamicPayload?.timestampServer === 'string' ? dynamicPayload.timestampServer : new Date().toISOString(),
-	};
-};
 
 /**
  * Monitor component - main orchestrator for PC monitoring dashboard
@@ -102,7 +51,7 @@ const Monitor = () => {
 	// Extract clients from config when it loads
 	useEffect(() => {
 		if (config) {
-			setClients((config as any).clients || []);
+			setClients(config.clients || []);
 		}
 	}, [config]);
 
@@ -125,7 +74,7 @@ const Monitor = () => {
 		});
 	}, [clients, staticData, dynamicData]);
 
-	const fetchStaticData = async ({ host, port, password, index }: TConfigDataClient & { index: number }): Promise<boolean> => {
+	const fetchStaticData = async ({ index }: TConfigDataClient & { index: number }): Promise<boolean> => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -133,8 +82,9 @@ const Monitor = () => {
 		});
 
 		try {
-			const response = await fetch(`http://${host}:${port}/static?auth=${encodeURIComponent(password)}`, {
+			const response = await fetch(`/api/clients/${index}/static`, {
 				method: 'GET',
+				headers: { 'X-Dashboard-Request': '1' },
 			});
 
 			if (!response.ok) {
@@ -169,7 +119,7 @@ const Monitor = () => {
 		}
 	};
 
-	const fetchNewData = async ({ host, port, password, index }: TConfigDataClient & { index: number }): Promise<boolean> => {
+	const fetchNewData = async ({ index }: TConfigDataClient & { index: number }): Promise<boolean> => {
 		setLoadings(prev => {
 			const newLoading = [...(prev || [])];
 			newLoading[index] = true;
@@ -177,8 +127,9 @@ const Monitor = () => {
 		});
 		
 		try {
-			const response = await fetch(`http://${host}:${port}/status?auth=${encodeURIComponent(password)}`, {
+			const response = await fetch(`/api/clients/${index}/status`, {
 				method: 'GET',
+				headers: { 'X-Dashboard-Request': '1' },
 			});
 			
 			if (!response.ok) {
@@ -326,16 +277,17 @@ const Monitor = () => {
 		};
 	}, [clients, intervalSecondsDynamic, intervalSecondsStatic]);
 
-	const postRefreshInterval = async ({ host, port, password, index, interval }: TConfigDataClient & { index: number, interval: number }) => {
+	const postRefreshInterval = async ({ index, interval }: TConfigDataClient & { index: number, interval: number }) => {
 		try {
-			await fetch(`http://${host}:${port}/config`, {
+			const response = await fetch(`/api/clients/${index}/config`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-Auth': password
+					'X-Dashboard-Request': '1'
 				},
 				body: JSON.stringify({ intervalSecondsDynamic: interval }),
 			});
+			if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 			setErrors(prev => {
 				const newError = [...(prev || [])];
 				newError[index] = false;

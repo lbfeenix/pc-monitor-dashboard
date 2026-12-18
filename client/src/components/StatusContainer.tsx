@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Tippy from '@tippyjs/react';
 import { useDiagnostics } from '../context/useDiagnostics';
 import type { TEndpointObject } from '../types';
-import { useConfig } from '../context/useConfig';
 
 type StatusType = 'online' | 'offline' | 'stale' | 'loading';
 
@@ -48,7 +47,6 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 	const { t } = useTranslation();
 	const { getDiagnosticsHistory } = useDiagnostics();
 	const [lastServerTime, setLastServerTime] = useState<string>(timestampServer);
-	const { data: config } = useConfig();
 
 	useEffect(() => {
 		setLastServerTime(timestampServer);
@@ -97,15 +95,13 @@ const StatusContainer = ({ clientIndex, error, loading, timestampData, timestamp
 	const restartServer = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
 		e.preventDefault();
 
-		const { host = '', port = '', password = '' } = config?.clients?.[clientIndex] || {};
-
-		fetch(`http://${host}:${port}/restart?auth=${encodeURIComponent(password)}`, { method: 'GET' })
+		fetch(`/api/clients/${clientIndex}/restart`, { method: 'POST', headers: { 'X-Dashboard-Request': '1' } })
 			.then(response => {
 				if (!response.ok) {
 					throw new Error('Failed to restart server');
 				}
 
-				console.log('Server restarted successfully');
+				console.log('Server restart requested');
 			})
 			.catch(error => {
 				console.error('Error restarting server:', error);

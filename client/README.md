@@ -36,9 +36,10 @@ client/
 │   ├── App.jsx               # Main component
 │   ├── main.jsx              # Entry point
 │   └── index.css             # Global styles
-├── public/
-│   ├── config.json           # Configuration (git-ignored)
-│   └── config.example.json   # Example configuration
+├── public/                   # Public assets
+├── config.json               # Private configuration (git-ignored)
+├── config.example.json       # Example configuration
+├── dashboard-api.mjs         # Local API gateway
 └── index.html
 ```
 
@@ -61,11 +62,11 @@ client/
 
 ## 🔧 Configuration
 
-### `public/config.json`
+### `config.json` (private server-side file)
 ```json
 {
-  "IntervalSecondsDynamic": 2,
-  "Clients": [
+  "intervalSecondsDynamic": 2,
+  "clients": [
     {
       "host": "localhost",
       "port": 8790,
@@ -75,11 +76,6 @@ client/
 }
 ```
 
-### Environment Variables
-Create `.env` file for local settings:
-```env
-VITE_API_URL=http://localhost:8790
-```
 
 ## 📦 Dependencies
 
@@ -142,7 +138,7 @@ npm run preview
 ## 🔒 Security
 
 - `config.json` is in `.gitignore`
-- Passwords should be in env variables in production
+- Keep agent passwords in the private server-side `client/config.json` file
 - CORS must be properly configured on server
 - Use HTTPS in production
 
@@ -170,3 +166,5 @@ npm run dev -- --port 3000
 - Check that server is running
 - Verify `config.json` settings
 - Check server CORS settings
+
+The local Vite server provides `/api/config` and `/api/clients/:index/:endpoint` in development and preview. It reads `client/config.json` privately. Keep the configuration outside `public` and `dist`. Remote agents should use HTTPS with a trusted certificate. See the root README for configuration and migration details.

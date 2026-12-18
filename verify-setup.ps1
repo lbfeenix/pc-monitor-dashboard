@@ -56,9 +56,9 @@ foreach ($dir in $clientDirs) {
 }
 
 # Check client config
-if (-not (Test-Path "client/public/config.json")) {
-    Write-Host "  ⚠ client/public/config.json not found (expected - create from example)" -ForegroundColor Yellow
-    $warnings += "Create client/public/config.json from config.example.json"
+if (-not (Test-Path "client/config.json")) {
+    Write-Host "  ⚠ client/config.json not found (expected - create from example)" -ForegroundColor Yellow
+    $warnings += "Create client/config.json from config.example.json"
 }
 
 # Check node_modules
@@ -115,7 +115,7 @@ Write-Host "   Copy-Item config.example.json config.json" -ForegroundColor Gray
 Write-Host ""
 Write-Host "2. Create client config:" -ForegroundColor White
 Write-Host "   cd client" -ForegroundColor Gray
-Write-Host "   Copy-Item public/config.example.json public/config.json" -ForegroundColor Gray
+Write-Host "   Copy-Item config.example.json config.json" -ForegroundColor Gray
 Write-Host ""
 Write-Host "3. Install client dependencies:" -ForegroundColor White
 Write-Host "   cd client" -ForegroundColor Gray

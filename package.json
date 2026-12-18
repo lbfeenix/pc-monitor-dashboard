@@ -8,7 +8,7 @@
     "build:client": "cd client && npm run build",
     "preview:client": "cd client && npm run preview",
     "install:client": "cd client && npm install",
-    "server": "pwsh -File server/scripts/Start-Server.ps1",
+    "server": "pwsh -File server/scripts/agent.ps1",
     "dev": "echo 'Start server and client in separate terminals' && echo 'Server: npm run server' && echo 'Client: npm run dev:client'"
   },
   "repository": {
@@ -25,7 +25,7 @@
   "author": "Ladislav Brychta",
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0",
+    "node": "^20.19.0 || >=22.12.0",
     "npm": ">=9.0.0"
   }
 }

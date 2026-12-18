@@ -68,7 +68,8 @@ Invoke-RestMethod http://localhost:8790/status -Headers $headers
   "allowedIPs": [],
   "allowedSubnet": "192.168.1.*",
   "enableCORS": true,
-  "allowedOrigin": "*",
+  "enableCORS": false,
+  "allowedOrigin": "",
   "intervalSecondsDynamic": 2,
   "intervalSecondsStatic": 60,
   "intervalSecondsConfig": 60,
@@ -102,8 +103,8 @@ See [API Documentation](../docs/API.md) for details.
 - `GET /health` - Health check
 - `GET /config` - Configuration settings
 - `POST /config` - Update configuration (update interval)
-- `GET /shutdown` - Server shutdown
-- `GET /restart` - Server restart
+- `POST /shutdown` - Server shutdown
+- `POST /restart` - Server restart
 
 ### Authentication
 
@@ -163,8 +164,9 @@ X-Auth: your-password
 ### Development
 ```json
 {
-  "authToken": "test123",
-  "allowedOrigin": "*",
+  "authToken": "your-password-here",
+  "enableCORS": false,
+  "allowedOrigin": "",
   "allowedIPs": []
 }
 ```
@@ -293,9 +295,9 @@ Install agent on each PC and add all in client configuration:
 
 ```json
 {
-  "Clients": [
-    { "host": "192.168.1.100", "port": 8790, "password": "pass1" },
-    { "host": "192.168.1.101", "port": 8790, "password": "pass2" }
+  "clients": [
+    { "host": "192.168.1.100", "scheme": "https", "port": 8790, "password": "pass1" },
+    { "host": "192.168.1.101", "scheme": "https", "port": 8790, "password": "pass2" }
   ]
 }
 ```
