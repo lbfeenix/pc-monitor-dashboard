@@ -7,8 +7,8 @@ Quick guide for immediate project launch.
 ### 1️⃣ Clone Repository
 
 ```bash
-git clone https://github.com/your-username/dashboard.git
-cd dashboard
+git clone https://github.com/lbfeenix/pc-monitor-dashboard.git
+cd pc-monitor-dashboard
 ```
 
 ### 2️⃣ Server Setup

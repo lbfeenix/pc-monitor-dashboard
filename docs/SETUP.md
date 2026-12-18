@@ -20,8 +20,8 @@ Complete guide for setting up PC Monitor Dashboard project.
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/your-username/dashboard.git
-cd dashboard
+git clone https://github.com/lbfeenix/pc-monitor-dashboard.git
+cd pc-monitor-dashboard
 ```
 
 ### 2. Server Setup

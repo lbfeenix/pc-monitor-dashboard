@@ -10,7 +10,7 @@ const Footer = () => {
 						i18nKey="app.copyright"
 						components={[
 							<a href="https://ladislav.brychta.info" target="_blank" rel="noopener noreferrer" />,
-							<a href="https://github.com/lbfeenix/pc-monitoring-dashboard" target="_blank" rel="noopener noreferrer" />
+							<a href="https://github.com/lbfeenix/pc-monitor-dashboard" target="_blank" rel="noopener noreferrer" />
 						]}
 					/>
 				</div>
